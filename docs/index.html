@@ -34,9 +34,8 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
 /* O Otto e o tentáculo que entra no desktop */
 #otto { position: absolute; left: clamp(20px, 3vw, 48px); bottom: 0; width: min(33vw, calc((100vh - 400px) * 1.3)); min-width: 250px; height: auto; display: block; z-index: 6; pointer-events: none; }
 #olhos { transition: transform .18s ease-out; }
-#olhos rect { transform-box: fill-box; transform-origin: center; transition: transform .12s; }
-.pisca #olhos rect { transform: scaleY(.12); }
-.ouvindo #olhos rect { transform: scale(1.12, 1.18); }
+#otto .alto, .erguido #otto .baixo, #otto .fechado, .pisca #otto .aberto { display: none; }
+.erguido #otto .alto, .pisca #otto .fechado { display: inline; }
 #braco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 
 .lado { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 20px); min-height: 0; }
@@ -44,20 +43,29 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
 /* Desktop de demonstração */
 .desk { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: var(--mar); border: 8px solid var(--tinta); box-shadow: 0 18px 0 -8px rgba(20, 23, 42, .18); font-size: clamp(13px, 1.05vw, 17px); }
 .fundo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.janelas { position: absolute; inset: 6px 6px 42px; transition: bottom .3s cubic-bezier(.2,.9,.25,1); }
-.falou .janelas { bottom: 98px; }
+.janelas { position: absolute; inset: 42px 6px 6px; }
 .win { position: absolute; padding: 5px; transition: left .42s cubic-bezier(.2,.9,.25,1), top .42s cubic-bezier(.2,.9,.25,1), width .42s cubic-bezier(.2,.9,.25,1), height .42s cubic-bezier(.2,.9,.25,1), opacity .22s, transform .42s cubic-bezier(.2,.9,.25,1), visibility 0s .3s; opacity: 0; visibility: hidden; transform: scale(.94); }
 .win.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .win > div { height: 100%; border-radius: 9px; overflow: hidden; background: var(--papel); }
 .win.info > div { overflow-y: auto; }
-.barra { position: absolute; inset: auto 0 0; height: 36px; background: var(--tinta); color: #fff; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 14px; font-size: 14px; }
+.barra { position: absolute; inset: 0 0 auto; height: 36px; background: var(--tinta); color: #fff; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; font-size: 14px; z-index: 4; }
 .barra .ws { display: flex; gap: 4px; }
 .barra .ws i { font-style: normal; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; opacity: .55; }
 .barra .ws i.on { background: var(--menta); color: var(--tinta); opacity: 1; font-weight: 600; }
-.barra img { width: 26px; height: 26px; }
-.barra time { justify-self: end; }
-.hud { position: absolute; left: 50%; bottom: 46px; transform: translate(-50%, 12px); width: max-content; max-width: min(88%, 440px); background: var(--tinta); color: #fff; border-radius: 12px; padding: 10px 16px; opacity: 0; transition: .2s; z-index: 3; font-size: 15px; box-shadow: 0 0 0 2px var(--menta); }
+.barra .meio { display: flex; align-items: center; gap: 12px; }
+.barra .mini { width: 24px; }
+.barra .fim { justify-self: end; display: flex; gap: 12px; }
+.barra .fim svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mini { display: block; fill: #fff; }
+.vivo .barra .mini, .hud .mini { fill: var(--menta); }
+.hud { position: absolute; left: 50%; top: 42px; transform: translate(-50%, -8px) scale(.97); transform-origin: top; width: max-content; min-width: 210px; max-width: min(92%, 408px); background: var(--tinta); color: #fff; border: 1px solid #454a60; border-radius: 10px; padding: 13px 17px; opacity: 0; transition: opacity .16s, transform .18s; z-index: 3; font-size: 14px; line-height: 1.4; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 11px; box-shadow: 0 10px 26px rgba(8, 10, 24, .35); }
 .hud.on { opacity: 1; transform: translate(-50%, 0); }
+.hud .ic { display: grid; place-items: center; height: 23px; color: var(--menta); font: 500 16px/1 "Geist Mono", monospace; }
+.hud .ic .mini { width: 24px; }
+.hud strong { font-size: 16px; font-weight: 500; }
+.hud em { font-style: normal; opacity: .55; font-size: 16px; }
+.hud p { grid-column: 2 / -1; opacity: .75; }
+.hud p.forte { color: var(--menta); opacity: 1; }
 
 /* Conteúdo das janelas */
 .term > div { background: var(--tinta); color: #dfe6ff; padding: 1.1em 1.3em; font: .92em/1.75 "Geist Mono", monospace; white-space: pre-wrap; }
@@ -73,7 +81,7 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
 .artigo h2.lido { background: var(--menta); box-shadow: 0 0 0 6px var(--menta); }
 .artigo p { color: var(--meio); }
 .chat > div { display: flex; flex-direction: column; background: var(--suave); }
-.chat header, .calc header { height: auto; padding: .7em 1.1em; background: #fff; font-weight: 600; }
+.chat header, .calc header { height: auto; padding: .7em 1.1em; background: #fff; font-weight: 600; justify-content: flex-end; }
 .msgs { flex: 1; padding: 1em; display: flex; flex-direction: column; gap: .5em; justify-content: flex-end; }
 .msgs span { background: #fff; padding: .5em .9em; border-radius: 14px; width: fit-content; max-width: 85%; }
 .msgs .eu { align-self: flex-end; background: var(--tinta); color: #fff; }
@@ -116,8 +124,9 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
 #oito { width: clamp(84px, 13vh, 118px); aspect-ratio: 1; border-radius: 20px; background: var(--tinta); color: var(--menta); box-shadow: 0 9px 0 #060817; font-weight: 600; font-size: clamp(38px, 6vh, 56px); line-height: 1; transition: transform .08s, box-shadow .08s, background .15s, color .15s; touch-action: none; user-select: none; -webkit-user-select: none; }
 #oito small { display: block; font-size: 13px; font-weight: 500; margin-top: 7px; }
 .ouvindo #oito { transform: translateY(7px); box-shadow: 0 2px 0 #060817; background: var(--coral); color: var(--tinta); }
-.dito { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-height: 1.35em; font-size: clamp(20px, 1.9vw, 30px); font-weight: 600; letter-spacing: -.025em; line-height: 1.3; }
-.dito small { font-size: 14px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+.dito { display: flex; flex-direction: column; min-height: 1.35em; font-size: clamp(20px, 1.9vw, 30px); font-weight: 600; letter-spacing: -.025em; line-height: 1.3; }
+.dito small { font-size: 14px; font-weight: 500; letter-spacing: 0; min-height: 1.5em; }
+.dito code { overflow-wrap: anywhere; }
 .pedidos { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
 .pedidos button { min-height: 40px; padding: 0 15px; border-radius: 20px; background: var(--menta-2); font-weight: 500; font-size: 15px; }
 .pedidos button:hover { background: #fff; }
@@ -131,7 +140,6 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
   .lado { display: flex; }
   .desk { flex: none; height: 480px; border-width: 6px; font-size: 14px; }
   .mando > div { display: contents; }
-  .dito { flex-direction: column; }
   .pedidos { grid-column: 1 / -1; margin: 0; }
   #otto { width: 210px; min-width: 0; left: 16px; }
   .seguro dl, .quais .par { grid-template-columns: minmax(0, 1fr); }
@@ -169,10 +177,8 @@ header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 
         <path d="M70 20h3v3h-3zM76 12h2v2h-2zM98 30h3v3h-3zM103 23h2v2h-2zM44 34h2v2h-2z" fill="#b9f7e0"/>
       </svg>
       <div class="janelas">
-        <section class="win term" id="w-term" aria-label="Terminal"><div><b>~ ❯</b> op janelas
-2 janelas nesta área
-<b>~ ❯</b> op rota "abre o navegador"
-direto, sem modelo
+        <section class="win term" id="w-term" aria-label="Terminal"><div><b>~ ❯</b> git status
+nada para enviar
 <b>~ ❯</b> </div></section>
         <section class="win nav" id="w-nav" aria-label="Navegador"><div>
           <div class="abas"><span class="on" id="aba">Por que o pão cresce</span><span>Receitas</span></div>
@@ -186,9 +192,9 @@ direto, sem modelo
             </svg>
             <div><h2 id="titulo">Por que o pão cresce</h2><p>O fermento come o açúcar da farinha e solta gás. A massa segura as bolhas, e o calor do forno fixa a forma.</p></div>
           </div></div></section>
-        <section class="win nota" id="w-nota" aria-label="Notas"><div><strong>Sábado</strong><br>Farinha, fermento e sal<br>Ligar para a Ana<br>Regar as plantas</div></section>
+        <section class="win nota" id="w-nota" aria-label="Notas"><div><strong>Sábado</strong><br>Farinha, fermento e sal<br>Ligar para a Ana<br>Regar as plantas<br><span id="linha"></span></div></section>
         <section class="win chat" id="w-chat" aria-label="Conversa com Ana"><div><header>Ana</header><div class="msgs"><span>Chegou bem ontem?</span><span class="eu">Cheguei, obrigado!</span><span class="eu" id="nova"></span></div><div class="campo" id="campo"></div></div></section>
-        <section class="win calc" id="w-calc" aria-label="Planilha na mesa do Otto"><div><header>Mesa do Otto</header>
+        <section class="win calc" id="w-calc" aria-label="Planilha na mesa do Otto"><div><header>Mesa, a área só do Otto</header>
           <table><tr><th>Mês</th><th>Gasto</th><th>R$</th></tr><tr><td>Outubro</td><td>Mercado</td><td>820</td></tr><tr><td>Outubro</td><td>Luz</td><td>180</td></tr><tr><td>Novembro</td><td>Mercado</td><td>760</td></tr><tr><td>Dezembro</td><td>Mercado</td><td>1.240</td></tr></table>
           <div class="somas"><div>1.000<i data-h="62"></i>Out</div><div>760<i data-h="47"></i>Nov</div><div>1.240<i data-h="77"></i>Dez</div></div></div></section>
 
@@ -215,7 +221,7 @@ cd otto
           <p>São proteções, não garantias: ele age com a sua conta. Leia <a href="https://github.com/pedropasinn/otto/blob/main/sessao/CLAUDE.md">o manual dele</a> e <a href="https://github.com/pedropasinn/otto/blob/main/src/porteiro.rs">o código que confere os comandos</a> antes de confiar.</p></div></section>
       </div>
       <div class="hud" id="hud" role="status"></div>
-      <div class="barra"><span class="ws" id="ws"><i class="on">1</i><i>2</i><i>3</i></span><img src="otto-icone.svg" alt=""><time id="hora"></time></div>
+      <div class="barra"><span class="ws" id="ws"><i class="on">1</i><i>2</i><i>3</i></span><span class="meio"><time id="hora"></time><span id="icone"></span></span><span class="fim" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 17a3 3 0 0 1 4 0"/></svg><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><svg viewBox="0 0 24 24"><path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/></svg></span></div>
     </div>
 
     <div class="mando">
@@ -250,15 +256,31 @@ const forma = `.......#######.......
 ....###..###..###....
 ....###..###..###....
 ...###...###...###...`.split('\n');
-$('otto').innerHTML = `<g fill="#14172a">${forma.map((l, y) => [...l.matchAll(/#+/g)].map(m => `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1.03"/>`).join('')).join('')}</g>
-<g id="olhos" fill="#86f2c4"><rect x="7" y="5" width="2" height="4"/><rect x="12" y="5" width="2" height="4"/></g>`;
+const linhas = (t = {}) => forma.map((l, y) => [...(t[y] || l).matchAll(/#+/g)].map(m => `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1.03"/>`).join('')).join('');
+// Os três quadros do ícone da barra (plugin/pedro.operador/Otto.qml): normal, braços erguidos e olhos fechados.
+const cima = { 8: '.##.#############.##.', 9: '###.#############.###', 10: '#####################', 11: '.###################.', 12: '..#################..', 15: '....###..###..###....' };
+const olhosDe = f => f ? [[6, 7, 3, 1], [12, 7, 3, 1]] : [[7, 5, 2, 4], [12, 5, 2, 4]];
+const ret = (l, cor) => l.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${cor}"/>`).join('');
+const mini = q => `<svg class="mini" viewBox="0 0 21 16" shape-rendering="crispEdges" aria-hidden="true">${linhas(q === 'erguido' ? cima : {})}${ret(olhosDe(q === 'fechado'), '#14172a')}</svg>`;
+$('otto').innerHTML = `<g fill="#14172a"><g class="baixo">${linhas()}</g><g class="alto">${linhas(cima)}</g></g>
+<g id="olhos"><g class="aberto">${ret(olhosDe(), '#86f2c4')}</g><g class="fechado">${ret(olhosDe(true), '#86f2c4')}</g></g>`;
+const quadro = q => {
+  palco.classList.toggle('erguido', q === 'erguido'); palco.classList.toggle('pisca', q === 'fechado');
+  $('icone').innerHTML = mini(q); const h = document.querySelector('.hud .mini'); if (h) h.outerHTML = mini(q);
+};
+quadro('normal');
 
 const olhar = (x, y) => {
   const r = $('otto').getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height * .43, d = Math.hypot(dx, dy) || 1;
   $('olhos').setAttribute('style', `transform:translate(${(dx / d * .55).toFixed(2)}px,${(dy / d * .55).toFixed(2)}px)`);
 };
 addEventListener('pointermove', e => { if (!calmo) olhar(e.clientX, e.clientY); });
-if (!calmo) setInterval(() => { palco.classList.add('pisca'); setTimeout(() => palco.classList.remove('pisca'), 130); }, 4300);
+// Mesmo ritmo do plugin: braços a cada 280 ms enquanto ouve; piscada de 125 ms a cada 3,2 s no resto.
+if (!calmo) {
+  let alto = false;
+  setInterval(() => { if (palco.classList.contains('ouvindo')) quadro((alto = !alto) ? 'erguido' : 'normal'); else if (palco.classList.contains('erguido')) quadro('normal'); }, 280);
+  setInterval(() => { if (!palco.classList.contains('ouvindo')) { quadro('fechado'); setTimeout(() => quadro('normal'), 125); } }, 3200);
+}
 
 // Tentáculo: uma curva do braço até o alvo, em quadrados do tamanho dos do Otto.
 let caminho = [];
@@ -286,7 +308,7 @@ const estica = async (alvo, v) => {
   for (let n = 0; n <= caminho.length + passo; n += passo) { pinta(n); await espera(16, v); }
 };
 const recolhe = async v => {
-  if (calmo) return;
+  if (calmo || !$('braco').innerHTML) return;
   const passo = Math.max(1, Math.ceil(caminho.length / 12));
   for (let n = caminho.length; n > -passo; n -= passo) { pinta(Math.max(0, n)); await espera(16, v); }
 };
@@ -301,18 +323,42 @@ const mostra = (...ids) => {
   });
 };
 const area = n => [...$('ws').children].forEach((e, i) => e.classList.toggle('on', i + 1 === n));
-const diz = t => { $('hud').textContent = t; $('hud').classList.toggle('on', !!t); desk.classList.toggle('falou', !!t); };
-const limpa = () => { $('campo').textContent = $('nova').textContent = ''; $('titulo').classList.remove('lido'); document.querySelectorAll('.somas i').forEach(i => i.style.height = 0); };
+// A janelinha tem os estados do plugin: ouvindo, pensando, agindo, pergunta, pronto e feito.
+const diz = (estado, titulo = '', { det = '', fim = '', forte = false, tempo = '' } = {}) => {
+  const h = $('hud'); palco.classList.toggle('vivo', !!estado); h.classList.toggle('on', !!estado); if (!estado) return;
+  h.innerHTML = '<span class="ic"></span><strong></strong><em></em>' + (det ? `<p class="${forte ? 'forte' : ''}"></p>` : '') + (fim ? '<p></p>' : '');
+  const ic = h.querySelector('.ic'), ps = h.querySelectorAll('p');
+  if (['ouvindo', 'pensando', 'pergunta'].includes(estado)) ic.innerHTML = mini('normal'); else ic.textContent = estado === 'agindo' ? '>_' : '✓';
+  h.querySelector('strong').textContent = titulo; h.querySelector('em').textContent = tempo;
+  if (det) ps[0].textContent = det; if (fim) ps[ps.length - 1].textContent = fim;
+};
+const roda_op = cmd => { $('como').innerHTML = '<code></code>'; $('como').firstChild.textContent = cmd; };
+const passo = (frase, cmd, mais) => { roda_op(cmd); diz('agindo', frase, mais); };
+
+const limpa = () => { $('campo').textContent = $('nova').textContent = $('linha').textContent = ''; $('titulo').classList.remove('lido'); document.querySelectorAll('.somas i').forEach(i => i.style.height = 0); };
 const escreve = async (el, t, ms, v) => { for (let i = 1; i <= t.length; i++) { el.textContent = t.slice(0, i); await espera(ms, v); } };
 
-const D = 'na hora, sem modelo', M = 'com o modelo, aqui acelerado';
+const D = true, M = false;
 const cenas = [
-  { p: 'Abre o navegador.', como: D, antes: () => (area(1), mostra('term')), alvo: 'ws', faz: () => mostra('term', 'nav') },
-  { p: 'Qual é o título desta página?', como: M, antes: () => (area(1), mostra('term', 'nav')), alvo: 'titulo', faz: () => { $('titulo').classList.add('lido'); diz('“Por que o pão cresce”.'); } },
-  { p: 'Área três.', como: D, antes: () => (area(1), mostra('term', 'nav')), alvo: 'ws', faz: () => { area(3); mostra('nota', 'chat'); } },
-  { p: 'Manda um bom dia para a Ana.', como: M, antes: () => (area(3), mostra('nota', 'chat')), alvo: 'campo', faz: async v => { await escreve($('campo'), 'Bom dia, Ana!', 45, v); await espera(260, v); $('campo').textContent = ''; $('nova').textContent = 'Bom dia, Ana!'; diz('Mandei para a Ana.'); } },
-  { p: 'Na mesa, soma estes gastos por mês.', como: M, antes: () => (area(1), mostra('nav', 'calc')), alvo: 'w-calc', faz: () => { document.querySelectorAll('.somas i').forEach(i => i.style.height = i.dataset.h + '%'); diz('Dezembro foi o mês mais caro: R$ 1.240.'); } },
-  { p: 'Não fecha essa aba.', como: M, antes: () => (area(1), mostra('term', 'nav')), alvo: null, faz: () => diz('Certo, a aba fica aberta.') },
+  { p: 'Abre o navegador.', direto: D, antes: () => (area(1), mostra('term')), alvo: () => $('w-term'), faz: () => mostra('term', 'nav') },
+  { p: 'Qual é o título desta página?', direto: M, antes: () => (area(1), mostra('term', 'nav')), pre: () => passo('Lendo…', 'op texto'), alvo: () => $('titulo'),
+    faz: async v => { $('titulo').classList.add('lido'); await espera(600, v); diz('pronto', 'O título é “Por que o pão cresce”.'); } },
+  { p: 'Área três.', direto: D, antes: () => (area(1), mostra('term', 'nav')), alvo: () => $('ws'), faz: () => { area(3); mostra('nota', 'chat'); } },
+  { p: 'Escreve para a Ana que chego às oito.', direto: M, antes: () => (area(3), mostra('nota', 'chat')), pre: () => passo('Trabalhando…', 'op mensagem --para "Ana" "Chego às oito."'), alvo: () => $('campo'),
+    faz: async v => {
+      await escreve($('campo'), 'Chego às oito.', 40, v); await espera(250, v); await recolhe(v);
+      diz('pergunta', 'Chego às oito.', { det: 'Enviar para Ana?', forte: true, fim: 'Ouvindo: diga sim ou não' }); $('como').textContent = 'o microfone abre sozinho para a resposta';
+      await espera(1700, v); palco.classList.add('ouvindo'); await escreve($('dito'), 'Envia.', 70, v); await espera(500, v); palco.classList.remove('ouvindo');
+      $('campo').textContent = ''; $('nova').textContent = 'Chego às oito.'; $('como').textContent = 'direto, sem chamar o modelo'; diz('feito', 'Envia.', { det: '✓ enviado para Ana', forte: true });
+    } },
+  { p: 'Na mesa, soma estes gastos por mês.', direto: M, antes: () => (area(1), mostra('nota', 'calc')), pre: () => passo('Executando os passos…', 'op mesa pedido "soma estes gastos por mês"', { fim: 'Mesa: começando (2 s)' }), alvo: () => $('w-calc'),
+    faz: async v => {
+      // Você continua escrevendo na sua janela enquanto ele trabalha na dele.
+      const seu = escreve($('linha'), 'Comprar azeite para o pão', 95, v), barras = [...document.querySelectorAll('.somas i')];
+      for (let i = 0; i < 3; i++) { await espera(620, v); barras[i].style.height = barras[i].dataset.h + '%'; passo('Executando os passos…', 'op lote', { tempo: 9 + i * 6 + ' s', fim: `Mesa: ${3 + i * 2} comandos, último há 1 s` }); }
+      await seu; await espera(300, v); diz('pronto', 'Dezembro foi o mês mais caro: R$ 1.240.');
+    } },
+  { p: 'Não fecha essa aba.', direto: M, antes: () => (area(1), mostra('term', 'nav')), pre: () => {}, faz: () => { $('como').textContent = 'negação nunca vira comando'; diz('pronto', 'Certo, a aba continua aberta.'); } },
 ];
 const infos = { instalar: 'Como instala?', teclas: 'Quais são as teclas?', seguranca: 'É seguro?' };
 
@@ -321,20 +367,24 @@ const marca = i => document.querySelectorAll('.pedidos button').forEach((b, k) =
 let atual = -1;
 
 const ouve = (i) => {
-  const v = ++vez, c = cenas[i]; atual = i; marca(i); limpa(); diz(''); $('como').textContent = ''; $('braco').innerHTML = '';
-  c.antes(); palco.classList.add('ouvindo');
+  const v = ++vez, c = cenas[i]; atual = i; marca(i); limpa(); diz(); $('como').textContent = 'ouvindo pelo ditado do Claude Code'; $('braco').innerHTML = '';
+  c.antes(); palco.classList.add('ouvindo'); diz('ouvindo', 'Ouvindo…');
   return [v, escreve($('dito'), c.p, 26, v)];
 };
 const age = async (i, v, ouvido) => {
-  const c = cenas[i]; await ouvido; palco.classList.remove('ouvindo'); $('como').textContent = c.como;
-  await espera(c.como === M ? 520 : 120, v);
-  if (c.alvo) await estica($(c.alvo), v);
-  await c.faz(v); await espera(420, v);
-  if (c.alvo) await recolhe(v);
+  const c = cenas[i]; await ouvido; palco.classList.remove('ouvindo');
+  if (c.direto) { $('como').textContent = 'direto, sem chamar o modelo'; await espera(80, v); }
+  else { $('como').textContent = 'vai para o modelo (aqui acelerado)'; diz('pensando', 'Pensando…', { det: c.p }); await espera(950, v); c.pre(); await espera(250, v); }
+  const alvo = c.alvo && c.alvo();
+  if (alvo) await estica(alvo, v);
+  await c.faz(v);
+  if (c.direto) diz('feito', c.p, { det: '✓ feito em 60 ms', forte: true });
+  await espera(500, v);
+  if (alvo && $('braco').innerHTML) await recolhe(v);
 };
 const roda = i => { const [v, o] = ouve(i); return age(i, v, o); };
 const abreInfo = (id, grava) => {
-  para(); const v = ++vez; atual = -1; marca(-1); limpa(); diz(''); $('braco').innerHTML = ''; palco.classList.remove('ouvindo');
+  para(); const v = ++vez; atual = -1; marca(-1); limpa(); diz(); $('braco').innerHTML = ''; palco.classList.remove('ouvindo');
   $('dito').textContent = infos[id]; $('como').textContent = ''; area(2); mostra(id);
   if (grava) history.replaceState(null, '', '#' + id);
   if (innerWidth <= 900) desk.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'center' });
@@ -343,7 +393,7 @@ const abreInfo = (id, grava) => {
 // Roda sozinho uma vez; qualquer gesto da pessoa assume o controle.
 let sozinho = true;
 const para = () => { sozinho = false; };
-const passeia = async () => { for (let i = 0; i < cenas.length && sozinho; i++) { await roda(i); await new Promise(r => setTimeout(r, 2100)); } };
+const passeia = async () => { for (let i = 0; i < cenas.length && sozinho; i++) { await roda(i); await new Promise(r => setTimeout(r, 2400)); } };
 
 let segurando = null;
 const aperta = () => { if (segurando) return; para(); const i = (atual + 1) % cenas.length; segurando = [i, ...ouve(i)]; };
@@ -364,7 +414,7 @@ $('copiar').addEventListener('click', async () => {
   catch { getSelection().selectAllChildren($('cmd')); $('copiar').textContent = 'Selecionado'; }
   setTimeout(() => $('copiar').textContent = 'Copiar', 1500);
 });
-const relogio = () => $('hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const relogio = () => $('hora').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 relogio(); setInterval(relogio, 20000);
 
 const h = location.hash.slice(1);
