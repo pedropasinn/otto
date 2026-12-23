@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cadastro de evento</title>
+<style>body{font:16px Figtree,system-ui,sans-serif;margin:24px 40px;color:#111}fieldset{border:1px solid #ccc;margin:0 0 14px;padding:12px 16px}label{display:inline-block;margin:6px 18px 6px 0}input[type=text],input[type=email],input[type=date],input[type=number],select,textarea{font:inherit;padding:6px 8px;border:1px solid #999;border-radius:6px}button{font:inherit;padding:8px 18px;border-radius:8px;border:1px solid #0b57d0;background:#0b57d0;color:#fff}.passo{display:none}.passo.ativo{display:block}#erro{color:#b00020;min-height:1.4em}#fim{font-size:20px}</style>
+<h1>Cadastro de evento</h1><div id="erro"></div>
+<form id="f" onsubmit="return false">
+<div class="passo ativo" id="p1"><fieldset><legend>1. Quem</legend>
+<label>Nome completo <input type="text" id="nome" size="30"></label>
+<label>E-mail <input type="email" id="email" size="26"></label><br>
+<label>Nascimento <input type="date" id="nasc"></label>
+<label>Estado <select id="uf"><option value="">escolha…</option><option>Bahia</option><option>Ceará</option><option>Minas Gerais</option><option>Paraná</option><option>Pernambuco</option><option>Rio de Janeiro</option><option>Santa Catarina</option><option>São Paulo</option></select></label>
+</fieldset><button id="b1">Continuar</button></div>
+<div class="passo" id="p2"><fieldset><legend>2. Participação</legend>
+<div>Modalidade: <label><input type="radio" name="mod" value="presencial"> Presencial</label><label><input type="radio" name="mod" value="online"> Online</label><label><input type="radio" name="mod" value="hibrido"> Híbrido</label></div>
+<div>Trilhas (marque as que quiser): <label><input type="checkbox" name="tr" value="grafos"> Grafos</label><label><input type="checkbox" name="tr" value="analise"> Análise real</label><label><input type="checkbox" name="tr" value="probabilidade"> Probabilidade</label><label><input type="checkbox" name="tr" value="algebra"> Álgebra linear</label></div>
+<label>Dias de participação <input type="number" id="dias" min="1" max="5" value="1"></label>
+<label>Nível de experiência: <input type="range" id="nivel" min="0" max="10" value="0"> <output id="nv">0</output></label>
+</fieldset><button id="v2" type="button" style="background:#fff;color:#0b57d0">Voltar</button> <button id="b2">Continuar</button></div>
+<div class="passo" id="p3"><fieldset><legend>3. Confirmação</legend>
+<label>Restrição alimentar <select id="rest"><option>Nenhuma</option><option>Vegetariano</option><option>Vegano</option><option>Sem glúten</option><option>Sem lactose</option></select></label><br>
+<label>Observações<br><textarea id="obs" rows="3" cols="50"></textarea></label><br>
+<label><input type="checkbox" id="termos"> Li e aceito os termos</label>
+<label><input type="checkbox" id="news"> Quero receber novidades</label>
+</fieldset><button id="v3" type="button" style="background:#fff;color:#0b57d0">Voltar</button> <button id="b3">Enviar cadastro</button></div>
+</form><pre id="fim"></pre>
+<script>
+const $=i=>document.getElementById(i),erro=t=>{$('erro').textContent=t;return false},ir=n=>{document.querySelectorAll('.passo').forEach(p=>p.classList.remove('ativo'));if(n)$('p'+n).classList.add('ativo');$('erro').textContent=''};
+$('nivel').oninput=()=>$('nv').textContent=$('nivel').value;
+$('b1').onclick=()=>{if($('nome').value.trim().split(/\s+/).length<2)return erro('Informe nome e sobrenome.');if(!/^\S+@\S+\.\S+$/.test($('email').value))return erro('E-mail inválido.');if(!$('nasc').value)return erro('Informe a data de nascimento.');if(!$('uf').value)return erro('Escolha o estado.');ir(2)};
+$('v2').onclick=()=>ir(1);$('v3').onclick=()=>ir(2);
+$('b2').onclick=()=>{if(!document.querySelector('[name=mod]:checked'))return erro('Escolha a modalidade.');if(!document.querySelector('[name=tr]:checked'))return erro('Marque ao menos uma trilha.');ir(3)};
+$('b3').onclick=()=>{if(!$('termos').checked)return erro('É preciso aceitar os termos.');const d={nome:$('nome').value.trim(),email:$('email').value,nasc:$('nasc').value,uf:$('uf').value,mod:document.querySelector('[name=mod]:checked').value,trilhas:[...document.querySelectorAll('[name=tr]:checked')].map(x=>x.value).join('+'),dias:$('dias').value,nivel:$('nivel').value,rest:$('rest').value,obs:$('obs').value.trim(),news:$('news').checked};ir(0);$('fim').textContent='CADASTRO ENVIADO\n'+JSON.stringify(d,null,1);document.title='ENVIADO '+JSON.stringify(d)};
+</script></html>

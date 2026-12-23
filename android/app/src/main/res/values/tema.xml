@@ -1,0 +1,18 @@
+<resources>
+    <color name="fundo">#FFFFFF</color>
+    <color name="texto">#111111</color>
+    <color name="texto_fraco">#6B6B6B</color>
+    <color name="borda">#C7C7C7</color>
+    <color name="botao">#111111</color>
+    <color name="botao_texto">#FFFFFF</color>
+    <bool name="barras_claras">true</bool>
+    <style name="Otto" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:colorBackground">@color/fundo</item>
+        <item name="android:colorAccent">#456DFF</item>
+        <item name="android:windowLightStatusBar">@bool/barras_claras</item>
+        <item name="android:windowLightNavigationBar">@bool/barras_claras</item>
+    </style>
+</resources>

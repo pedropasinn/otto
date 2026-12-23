@@ -1,0 +1,9 @@
+<resources>
+    <color name="fundo">#141414</color>
+    <color name="texto">#F4F4F3</color>
+    <color name="texto_fraco">#A0A0A0</color>
+    <color name="borda">#4D4D4D</color>
+    <color name="botao">#F4F4F3</color>
+    <color name="botao_texto">#141414</color>
+    <bool name="barras_claras">false</bool>
+</resources>

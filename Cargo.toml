@@ -1,0 +1,33 @@
+[package]
+name = "operador"
+version = "0.1.0"
+edition = "2024"
+description = "Mãos e olhos para um agente controlar o Hyprland/Omarchy pelo terminal"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/pedropasinn/otto"
+
+[[bin]]
+name = "op"
+path = "src/main.rs"
+
+[workspace]
+members = ["voz-pt"]
+
+[dependencies]
+voz-pt = { path = "voz-pt" }
+anyhow = "1"
+base64 = "0.22"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+atspi = { version = "0.30", default-features = false, features = ["proxies", "tokio"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["rt", "time", "process", "macros"] }
+unicode-normalization = "0.1"
+serde_json = "1"
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

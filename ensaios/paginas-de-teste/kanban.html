@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><title>Quadro de tarefas</title>
+<style>body{font:16px sans-serif;margin:24px;background:#f4f4f6}.q{display:flex;gap:16px}.c{flex:1;background:#fff;border-radius:10px;padding:12px;min-height:420px}.c h2{font-size:15px;margin:0 0 10px}.t{background:#e8eefc;border-radius:8px;padding:12px;margin:8px 0;cursor:grab;user-select:none}.t.arr{opacity:.5}</style>
+<h1>Quadro de tarefas</h1><div class=q>
+<div class=c id=fazer><h2>A fazer</h2></div><div class=c id=andamento><h2>Em andamento</h2></div><div class=c id=feito><h2>Feito</h2></div></div>
+<script>
+const T=["Comprar passagens","Reservar hotel","Renovar passaporte","Contratar seguro","Trocar dinheiro","Fazer as malas","Avisar o banco","Baixar mapas"];
+let pego=null;
+T.forEach((n,i)=>{const d=document.createElement('div');d.className='t';d.textContent=n;d.id='t'+i;fazer.appendChild(d);
+ d.addEventListener('pointerdown',e=>{pego=d;d.classList.add('arr');e.preventDefault()});});
+addEventListener('pointerup',e=>{if(!pego)return;const el=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList&&x.classList.contains('c'));
+ if(el){const depois=[...el.querySelectorAll('.t')].find(x=>x!==pego&&e.clientY<x.getBoundingClientRect().top+x.offsetHeight/2);el.insertBefore(pego,depois||null)}
+ pego.classList.remove('arr');pego=null;estado()});
+function estado(){const o={};for(const c of document.querySelectorAll('.c'))o[c.id]=[...c.querySelectorAll('.t')].map(x=>x.textContent);document.title='QUADRO '+JSON.stringify(o)}
+estado();
+</script>

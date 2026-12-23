@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<title>Otto</title>
+<style>
+  /* Tokens: branco, texto em alfas do
+     preto, Figtree, bordas finas, pílulas com base; cor só para estado. Três tamanhos de
+     texto: 13, 16 e 20. */
+  @font-face { font-family: Figtree; src: url("fonte.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  :root {
+    color-scheme: light;
+    --bg: #fff; --painel: #f2f2f1; --bg-ativo: rgba(0,0,0,.07); --veu: rgba(0,0,0,.32);
+    --texto-1: #111; --texto-2: rgba(0,0,0,.68); --texto-3: rgba(0,0,0,.58); --texto-off: rgba(0,0,0,.3);
+    --borda: rgba(0,0,0,.1); --borda-forte: rgba(0,0,0,.22); --borda-3d: #e3e3e1;
+    --accent: #456dff; --accent-texto: #2f4fd6; --accent-suave: #e8edff;
+    --vivo: #2f5bea; --vivo-texto: #2448c4; --vivo-bg: #e8eeff;
+    --ok: #1f8a4c; --ok-texto: #1b6e3c; --ok-bg: #e2f4e8;
+    --atencao: #c98a12; --atencao-texto: #845400; --atencao-bg: #fff2d6;
+    --falha: #c8372f; --falha-texto: #a42a23; --falha-bg: #ffe4e1;
+    --neutro: #8a8a86; --neutro-texto: rgba(0,0,0,.66); --neutro-bg: #efefed;
+    --botao-fundo: #111; --botao-texto: #fff; --botao-base: #4d4d4d;
+    --t-13: 13px; --t-16: 16px; --t-20: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #141414; --painel: #232323; --bg-ativo: rgba(255,255,255,.1); --veu: rgba(0,0,0,.6);
+      --texto-1: #f4f4f3; --texto-2: rgba(255,255,255,.74); --texto-3: rgba(255,255,255,.6); --texto-off: rgba(255,255,255,.32);
+      --borda: rgba(255,255,255,.13); --borda-forte: rgba(255,255,255,.3); --borda-3d: #3d3d3d;
+      --accent: #6f8dff; --accent-texto: #a7b8ff; --accent-suave: #1d2546;
+      --vivo: #7896ff; --vivo-texto: #b3c3ff; --vivo-bg: #1b2448;
+      --ok: #4cc27a; --ok-texto: #93e0b0; --ok-bg: #14301f;
+      --atencao: #e5a93a; --atencao-texto: #f2cf8d; --atencao-bg: #33290f;
+      --falha: #f0675e; --falha-texto: #ffb4ad; --falha-bg: #3c1a18;
+      --neutro: #8f8f8b; --neutro-texto: rgba(255,255,255,.7); --neutro-bg: #2a2a2a;
+      --botao-fundo: #f4f4f3; --botao-texto: #141414; --botao-base: #9e9e9e;
+    }
+  }
+  .tom-vivo { --cor: var(--vivo); --cor-texto: var(--vivo-texto); --cor-bg: var(--vivo-bg); }
+  .tom-ok { --cor: var(--ok); --cor-texto: var(--ok-texto); --cor-bg: var(--ok-bg); }
+  .tom-atencao { --cor: var(--atencao); --cor-texto: var(--atencao-texto); --cor-bg: var(--atencao-bg); }
+  .tom-falha { --cor: var(--falha); --cor-texto: var(--falha-texto); --cor-bg: var(--falha-bg); }
+  .tom-neutro { --cor: var(--neutro); --cor-texto: var(--neutro-texto); --cor-bg: var(--neutro-bg); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--bg); color: var(--texto-1); font: 400 var(--t-16)/1.5 Figtree, ui-sans-serif, system-ui, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+  a { color: var(--accent-texto); font-weight: 500; text-decoration: none; border-radius: 4px; }
+  a:active { background: var(--accent-suave); }
+  [hidden] { display: none !important; }
+  svg { display: block; }
+
+  #app { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+
+  /* ── topo: título, estado e parada ── */
+  header { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 12px 0 16px; }
+  header img { width: 28px; height: 28px; border-radius: 7px; }
+  h1 { margin: 0; font-size: var(--t-20); font-weight: 700; }
+  #situacao { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-size: var(--t-13); color: var(--texto-2); }
+  #situacao span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ponto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cor, var(--neutro)); }
+  .ponto.pulsa { animation: pulsa 1.2s ease-in-out infinite; }
+  @keyframes pulsa { 50% { opacity: .3; } }
+
+  /* Parar: pequeno, longe do polegar e só dispara segurando (a faixa enche em 0,6 s). */
+  #parar { position: relative; overflow: hidden; height: 36px; padding: 0 14px 0 12px; display: inline-flex; align-items: center; gap: 7px;
+           border: 2px solid var(--borda-3d); border-radius: 999px; font-size: var(--t-13); font-weight: 600; color: var(--falha-texto);
+           touch-action: none; user-select: none; -webkit-user-select: none; }
+  #parar::before { content: ""; position: absolute; inset: 0; background: var(--falha-bg); transform: scaleX(0); transform-origin: left; }
+  #parar.segurando { border-color: var(--falha); }
+  #parar.segurando::before { transform: scaleX(1); transition: transform .6s linear; }
+  #parar > * { position: relative; }
+  #parar i { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+
+  /* ── botões ── */
+  .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px;
+           border: 2px solid var(--borda-3d); border-radius: 999px; background: var(--bg); font-weight: 600; white-space: nowrap;
+           box-shadow: 0 3px 0 var(--borda-3d); transition: transform .1s, box-shadow .1s; }
+  .botao:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--borda-3d); }
+  .botao.primario { background: var(--botao-fundo); color: var(--botao-texto); border-color: var(--botao-fundo); box-shadow: 0 3px 0 var(--botao-base); }
+  .botao.primario:active:not(:disabled) { box-shadow: 0 1px 0 var(--botao-base); }
+  .botao.pequeno { min-height: 36px; padding: 4px 14px; font-size: var(--t-13); box-shadow: none; }
+  .botao:disabled { opacity: .45; box-shadow: none; }
+  .redondo { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--botao-fundo); color: var(--botao-texto); }
+  .redondo:disabled { background: var(--painel); color: var(--texto-off); }
+
+  /* ── telas ── */
+  main { flex: 1; min-height: 0; position: relative; }
+  .tela { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .rolagem { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
+
+  /* ── conversa ── */
+  .dia { margin: 14px 0 6px; text-align: center; font-size: var(--t-13); color: var(--texto-3); }
+  .troca { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+  .pedido { align-self: flex-end; max-width: 88%; padding: 9px 14px; border-radius: 18px; background: var(--painel); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .pedido.enviando { opacity: .55; }
+  .texto { overflow-wrap: anywhere; }
+  .texto p, p.texto { margin: 0 0 10px; text-align: justify; hyphens: auto; -webkit-hyphens: auto; white-space: pre-wrap; }
+  .texto > :last-child { margin-bottom: 0; }
+  .texto h2 { margin: 16px 0 6px; font-size: var(--t-20); font-weight: 700; line-height: 1.25; }
+  .texto h3 { margin: 14px 0 4px; font-size: var(--t-16); font-weight: 700; }
+  .texto ul, .texto ol { margin: 0 0 10px; padding-left: 22px; }
+  .texto li { margin: 2px 0; }
+  .texto code { padding: 1px 5px; border-radius: 5px; background: var(--painel); font: inherit; }
+  .texto a { overflow-wrap: anywhere; }
+  .texto pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--painel); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  .texto .tabela { margin: 0 0 10px; overflow-x: auto; }
+  .texto table { border-collapse: collapse; font-size: var(--t-13); }
+  .texto th, .texto td { padding: 5px 10px; border: 1px solid var(--borda); text-align: left; vertical-align: top; }
+  .direto { color: var(--texto-2); }
+  .andamento { display: flex; align-items: center; gap: 8px; color: var(--vivo-texto); }
+  .meta { font-size: var(--t-13); color: var(--texto-3); }
+
+  /* anexo dentro da conversa e na lista de arquivos */
+  .anexo { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--borda); border-radius: 14px; text-align: left; }
+  .anexo:active { background: var(--painel); }
+  .anexo .mini { flex: none; width: 56px; height: 56px; border-radius: 9px; background: var(--painel); display: grid; place-items: center;
+                 font-size: var(--t-13); font-weight: 700; color: var(--texto-2); object-fit: cover; }
+  .anexo div { min-width: 0; flex: 1; }
+  .anexo b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foto { display: block; width: 100%; padding: 0; border: 1px solid var(--borda); border-radius: 14px; overflow: hidden; text-align: left; }
+  .foto img { display: block; width: 100%; max-height: 240px; object-fit: cover; object-position: top; background: var(--painel); }
+  .foto span { display: block; padding: 8px 12px; font-size: var(--t-13); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ── prévia de envio ── */
+  #previa { flex: none; margin: 0 12px 8px; padding: 14px; border-radius: 18px; background: var(--atencao-bg); display: flex; flex-direction: column; gap: 10px; }
+  #previa b { font-weight: 700; color: var(--atencao-texto); }
+  #previa p { margin: 0; max-height: 26vh; overflow-y: auto; padding: 10px 12px; border-radius: 12px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #previa div { display: flex; gap: 10px; }
+  #previa .botao { flex: 1; }
+
+  /* ── escrever e falar ── */
+  #compor { flex: none; padding: 0 12px; }
+  .escrever { display: flex; align-items: flex-end; gap: 8px; padding: 4px 4px 4px 16px; border: 1px solid var(--borda-forte); border-radius: 24px; }
+  .escrever:focus-within { border-color: var(--accent); }
+  #pedido { flex: 1; min-width: 0; max-height: 132px; padding: 8px 0; border: 0; outline: 0; background: none; resize: none; line-height: 1.5; }
+  #pedido::placeholder { color: var(--texto-3); }
+  .voz { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 14px 4px 12px; }
+  #cancelar { justify-self: end; }
+  #relogio { justify-self: start; font-size: var(--t-13); font-weight: 600; color: var(--vivo-texto); font-variant-numeric: tabular-nums; }
+  #falar { grid-column: 2; position: relative; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+           background: var(--botao-fundo); color: var(--botao-texto); box-shadow: 0 4px 0 var(--botao-base);
+           touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .1s, box-shadow .1s, background .15s; }
+  #falar.abrindo { opacity: .6; }
+  #falar.ouvindo { background: var(--vivo); color: #fff; transform: translateY(3px); box-shadow: 0 1px 0 var(--vivo-texto); }
+  #falar.ouvindo::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--vivo); opacity: .5; animation: onda 1.4s ease-out infinite; }
+  @keyframes onda { from { transform: scale(.88); opacity: .6; } to { transform: scale(1.16); opacity: 0; } }
+  #falar:disabled { background: var(--painel); color: var(--texto-off); box-shadow: none; }
+  #falar .enviar-voz, #falar.travada .mic { display: none; }
+  #falar.travada .enviar-voz { display: block; }
+  /* Com o teclado aberto sobra pouca altura: o microfone e as abas saem. */
+  body.teclado .voz, body.teclado nav { display: none; }
+  body.teclado #compor { padding-bottom: 8px; }
+
+  /* ── listas (conversas, tarefas, arquivos) ── */
+  .grupo { margin: 18px 0 2px; font-weight: 700; }
+  .grupo:first-child { margin-top: 8px; }
+  .item { display: block; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--borda); text-align: left; }
+  .item:active { background: var(--painel); }
+  .item .cima { display: flex; align-items: center; gap: 10px; }
+  .item .cima b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item p { margin: 3px 0 0; color: var(--texto-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .pilula { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--cor-bg); color: var(--cor-texto); font-size: var(--t-13); font-weight: 600; }
+  .vazio { margin-top: 30vh; text-align: center; color: var(--texto-3); }
+  .rodape { flex: none; display: flex; justify-content: flex-end; padding: 8px 16px 12px; }
+  #mais { display: flex; margin: 16px auto 0; }
+  .lista-anexos { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+
+  /* ── abas ── */
+  nav { flex: none; display: flex; border-top: 1px solid var(--borda); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  nav button { flex: 1; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+               font-size: var(--t-13); font-weight: 500; color: var(--texto-3); }
+  nav button span { position: relative; display: grid; place-items: center; width: 52px; height: 26px; border-radius: 999px; }
+  nav button.ativa { color: var(--texto-1); font-weight: 700; }
+  nav button.ativa span { background: var(--bg-ativo); }
+  nav em { position: absolute; top: -3px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--cor, var(--vivo)); color: #fff;
+           font-style: normal; font-size: var(--t-13); font-weight: 700; line-height: 16px; text-align: center; }
+  nav em.so-ponto { min-width: 9px; width: 9px; height: 9px; padding: 0; top: 0; right: 9px; }
+
+  /* ── folha: detalhe em tela cheia, fecha com Voltar ── */
+  #folha { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
+  #folha .cabeca { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 12px 0 16px; }
+  #folha h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-20); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #folha-corpo { padding-top: 8px; }
+  #folha-corpo h4 { margin: 18px 0 4px; font-size: var(--t-16); font-weight: 700; }
+  #folha-corpo h4:first-child { margin-top: 0; }
+  #folha-pe { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+  #folha-pe .botao { flex: 1; }
+  .linha-estado { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .linha-estado .meta { flex: 1; }
+  .campo { width: 100%; padding: 10px 14px; border: 1px solid var(--borda-forte); border-radius: 14px; background: none; outline: 0; }
+  .campo:focus { border-color: var(--accent); }
+  textarea.campo { resize: none; }
+  label { display: block; margin: 14px 0 6px; font-weight: 600; }
+  label:first-child { margin-top: 0; }
+  .passos { margin: 0; padding-left: 20px; color: var(--texto-2); }
+  .imagem-inteira { width: 100%; border-radius: 10px; }
+  .imagem-inteira.zoom { width: 260%; max-width: none; border-radius: 0; }
+  #folha-corpo.com-imagem { overflow: auto; }
+  #recado { position: fixed; left: 16px; right: 16px; top: calc(64px + env(safe-area-inset-top)); z-index: 9; padding: 10px 14px; border-radius: 14px; background: var(--botao-fundo); color: var(--botao-texto); text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img src="icone.svg" alt="">
+    <h1>Otto</h1>
+    <div id="situacao" class="tom-neutro"><i class="ponto"></i><span>conectando</span></div>
+    <button id="retomar" class="botao pequeno" type="button" hidden>Retomar</button>
+    <button id="parar" type="button" aria-label="Parar o Otto (segure)"><i></i><b>Parar</b></button>
+  </header>
+
+  <main>
+    <section class="tela" id="tela-agora">
+      <div class="rolagem" id="conversa"></div>
+      <div id="previa" hidden>
+        <b id="previa-titulo"></b>
+        <p id="previa-texto"></p>
+        <div><button class="botao" id="previa-nao" type="button">Não enviar</button><button class="botao primario" id="previa-sim" type="button">Enviar</button></div>
+      </div>
+      <div id="compor">
+        <form class="escrever" id="f">
+          <textarea id="pedido" rows="1" placeholder="Escrever" autocomplete="off" enterkeyhint="send" aria-label="Pedido por escrito"></textarea>
+          <button class="redondo" id="enviar" disabled aria-label="Enviar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+        </form>
+        <div class="voz">
+          <button class="botao pequeno" id="cancelar" type="button" hidden>Cancelar</button>
+          <button id="falar" type="button" aria-label="Falar: segure, ou toque para travar">
+            <svg class="mic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+            <svg class="enviar-voz" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+          </button>
+          <span id="relogio" hidden>0:00</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-conversas" hidden><div class="rolagem" id="lista-conversas"></div></section>
+    <section class="tela" id="tela-tarefas" hidden>
+      <div class="rolagem" id="lista-tarefas"></div>
+      <div class="rodape"><button class="botao primario" id="nova-tarefa" type="button">Nova tarefa</button></div>
+    </section>
+    <section class="tela" id="tela-arquivos" hidden><div class="rolagem" id="lista-arquivos"></div></section>
+  </main>
+
+  <nav>
+    <button type="button" data-aba="agora" class="ativa"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V16A2.5 2.5 0 0 1 4 13.5z"/></svg></span>Agora</button>
+    <button type="button" data-aba="conversas"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Conversas</button>
+    <button type="button" data-aba="tarefas"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4 6.5l1.2 1.2L7 5.6M4 12l1.2 1.2L7 11.1M4 17.5l1.2 1.2L7 16.6"/></svg><em id="marca-tarefas" hidden></em></span>Tarefas</button>
+    <button type="button" data-aba="arquivos"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.5 3.5v5h5"/></svg><em id="marca-arquivos" hidden></em></span>Arquivos</button>
+  </nav>
+</div>
+
+<div id="folha" hidden>
+  <div class="cabeca"><h2 id="folha-titulo"></h2><button class="botao pequeno" id="folha-fechar" type="button">Fechar</button></div>
+  <div class="rolagem" id="folha-corpo"></div>
+  <div id="folha-pe" hidden></div>
+</div>
+<div id="recado" hidden></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const APP = window.OttoApp || null; // a casca Android (android/), quando a página roda dentro dela
+
+// ---------- utilidades ----------
+function el(tag, props, ...filhos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of filhos.flat()) if (f != null && f !== false) n.append(f);
+  return n;
+}
+const hora = ms => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function chaveDia(ms) { const d = new Date(ms); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
+function nomeDia(ms) {
+  const hoje = new Date(), d = new Date(ms), ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+  if (chaveDia(ms) === chaveDia(hoje)) return "Hoje";
+  if (chaveDia(ms) === chaveDia(ontem)) return "Ontem";
+  const op = { day: "numeric", month: "long" };
+  if (d.getFullYear() !== hoje.getFullYear()) op.year = "numeric";
+  const t = d.toLocaleDateString("pt-BR", { weekday: "long", ...op });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function haQuanto(ms, agora) {
+  const s = Math.max(0, (agora - ms) / 1000);
+  if (s < 90) return "agora";
+  if (s < 3600) return "há " + Math.round(s / 60) + " min";
+  if (s < 86400) return "há " + Math.round(s / 3600) + " h";
+  return nomeDia(ms).toLowerCase();
+}
+function tamanho(b) { return b < 1024 ? b + " B" : b < 1048576 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1).replace(".", ",") + " MB"; }
+function vibrar(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+// Guardado no aparelho (só a marca de "arquivos já vistos"); sem armazenamento, segue sem ela.
+const guardado = { ler: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, gravar: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let tempoRecado = null;
+function recado(texto) {
+  $("recado").textContent = texto; $("recado").hidden = false;
+  clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $("recado").hidden = true; }, 3500);
+}
+
+// Markdown simples, montado em nós (nunca innerHTML): títulos, listas, código, tabelas e links.
+function emLinha(alvo, texto) {
+  const re = /(\*\*[^*\n]+\*\*)|(`[^`\n]+`)|(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))|(https?:\/\/[^\s<>)\]]+)|(\*[^*\s][^*\n]*\*)/g;
+  let i = 0, m;
+  while ((m = re.exec(texto))) {
+    if (m.index > i) alvo.append(texto.slice(i, m.index));
+    const t = m[0];
+    if (m[1]) alvo.append(el("strong", { text: t.slice(2, -2) }));
+    else if (m[2]) alvo.append(el("code", { text: t.slice(1, -1) }));
+    else if (m[3]) { const p = t.match(/^\[([^\]]+)\]\((.+)\)$/); alvo.append(el("a", { href: p[2], target: "_blank", rel: "noopener noreferrer", text: p[1] })); }
+    else if (m[4]) alvo.append(el("a", { href: t, target: "_blank", rel: "noopener noreferrer", text: t.replace(/^https?:\/\//, "") }));
+    else alvo.append(el("em", { text: t.slice(1, -1) }));
+    i = m.index + t.length;
+  }
+  if (i < texto.length) alvo.append(texto.slice(i));
+  return alvo;
+}
+function markdown(texto) {
+  const raiz = el("div", { class: "texto" }), linhas = String(texto || "").replace(/\r/g, "").split("\n");
+  let i = 0;
+  const celulas = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  while (i < linhas.length) {
+    const l = linhas[i];
+    if (!l.trim()) { i++; continue; }
+    if (l.trim().startsWith("```")) {
+      const corpo = []; i++;
+      while (i < linhas.length && !linhas[i].trim().startsWith("```")) corpo.push(linhas[i++]);
+      i++; raiz.append(el("pre", { text: corpo.join("\n") })); continue;
+    }
+    const t = l.match(/^(#{1,6})\s+(.*)$/);
+    if (t) { raiz.append(emLinha(el(t[1].length === 1 ? "h2" : "h3"), t[2])); i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < linhas.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(linhas[i + 1]) && linhas[i + 1].includes("-")) {
+      const tab = el("table"), cab = el("tr");
+      celulas(l).forEach(c => cab.append(emLinha(el("th"), c)));
+      tab.append(cab); i += 2;
+      while (i < linhas.length && /^\s*\|.*\|\s*$/.test(linhas[i])) { const tr = el("tr"); celulas(linhas[i++]).forEach(c => tr.append(emLinha(el("td"), c))); tab.append(tr); }
+      raiz.append(el("div", { class: "tabela" }, tab)); continue;
+    }
+    const item = /^\s*([-*•]|\d+[.)])\s+(.*)$/;
+    if (item.test(l)) {
+      const lista = el(/^\s*\d/.test(l) ? "ol" : "ul");
+      while (i < linhas.length && item.test(linhas[i])) lista.append(emLinha(el("li"), linhas[i++].match(item)[2]));
+      raiz.append(lista); continue;
+    }
+    const par = [];
+    while (i < linhas.length && linhas[i].trim() && !/^(#{1,6}\s|\s*([-*•]|\d+[.)])\s|\s*```)/.test(linhas[i])) par.push(linhas[i++].trim());
+    raiz.append(emLinha(el("p", { lang: "pt-BR" }), par.join("\n")));
+  }
+  return raiz;
+}
+
+// ---------- rede ----------
+async function buscar(rota, opcoes) {
+  const corta = new AbortController(), t = setTimeout(() => corta.abort(), 8000);
+  try {
+    const r = await fetch(rota, { cache: "no-store", signal: corta.signal, ...(opcoes || {}) });
+    if (!r.ok) throw new Error("o computador recusou (" + r.status + ")");
+    return r;
+  } catch (erro) {
+    throw new Error(erro.name === "AbortError" || erro instanceof TypeError ? "sem conexão com o computador" : erro.message);
+  } finally { clearTimeout(t); }
+}
+async function mandar(rota, corpo) {
+  const r = await buscar(rota, { method: "POST", body: corpo == null ? "" : corpo });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erro || "falhou");
+  return j;
+}
+const mandarJson = (rota, dados) => mandar(rota, JSON.stringify(dados));
+
+// ---------- estado ----------
+let E = null, falhas = 0, aba = "agora", pendente = null, pausadoEm = 0;
+const visto = { conversa: "", tarefas: "", arquivos: "" };
+const ROTULO = { rodando: ["trabalhando", "vivo"], pronto: ["pronto", "ok"], precisa: ["precisa de você", "atencao"], falhou: ["falhou", "falha"], parado: ["parado", "neutro"] };
+const HUD = { ouvindo: "ouvindo", entendendo: "entendendo", pensando: "pensando", agindo: "trabalhando", pergunta: "esperando você", falhou: "falhou" };
+
+function situacao(texto, tom, pulsa) {
+  const s = $("situacao");
+  s.className = "tom-" + tom; s.lastElementChild.textContent = texto;
+  s.firstElementChild.className = "ponto" + (pulsa ? " pulsa" : "");
+}
+function trabalhando(e) {
+  const hud = e.hud || {}, fresco = hud.quando_ms && e.agora_ms - hud.quando_ms < 90000;
+  if (fresco && ["entendendo", "pensando", "agindo"].includes(hud.estado)) return hud.estado === "agindo" && hud.texto ? hud.texto : "Pensando…";
+  return (e.celular || {}).rodando ? "Pensando…" : "";
+}
+function pintarSituacao(e) {
+  const hud = e.hud || {}, fresco = hud.quando_ms && e.agora_ms - hud.quando_ms < 90000, fim = e.bloqueada ? " · tela bloqueada" : "";
+  if (e.pausado) situacao("pausado" + fim, "atencao");
+  else if (e.previa) situacao("esperando você" + fim, "atencao");
+  else if (voz.estado === "ouvindo") situacao("ouvindo", "vivo", true);
+  else if (fresco && HUD[hud.estado]) {
+    const texto = hud.estado === "agindo" && hud.texto ? hud.texto.replace(/…$/, "").toLowerCase() : HUD[hud.estado];
+    situacao(texto + fim, hud.estado === "pergunta" ? "atencao" : hud.estado === "falhou" ? "falha" : "vivo", hud.estado !== "pergunta" && hud.estado !== "falhou");
+  } else if ((e.celular || {}).rodando) situacao("trabalhando" + fim, "vivo", true);
+  else if (e.ouvindo_sempre) situacao("conversa ligada no computador" + fim, "vivo");
+  else situacao("livre" + fim, "ok");
+  // Parar só aparece quando há o que parar: o Otto trabalhando ou a conversa contínua ligada.
+  const ativo = !!trabalhando(e) || !!e.ouvindo_sempre || voz.estado !== "parada";
+  void ativo; $("parar").hidden = true; $("retomar").hidden = !e.pausado;
+}
+
+// A conversa de agora: o histórico do Otto, mais o pedido do celular que ainda não entrou nele.
+function conversaDeAgora(e) {
+  const lista = (e.conversa || []).map(t => ({ ...t })), cel = e.celular || {};
+  if (cel.pedido && cel.inicio_ms) {
+    let t = lista.find(x => x.pedido && x.quando_ms >= cel.inicio_ms - 1000);
+    if (!t) { t = { quando_ms: cel.inicio_ms, fim_ms: cel.quando_ms, pedido: cel.pedido, direto: "", resposta: "", passos: [], n_passos: 0 }; lista.push(t); }
+    if (!cel.rodando && !t.resposta && !t.direto && cel.resposta) t.resposta = cel.resposta;
+    lista.sort((a, b) => a.quando_ms - b.quando_ms);
+  }
+  if (pendente && (lista.some(x => x.quando_ms >= pendente.quando - 1500) || e.agora_ms - pendente.quando > 60000)) pendente = null;
+  if (pendente) lista.push({ quando_ms: pendente.quando, pedido: pendente.texto, enviando: true, direto: "", resposta: "", passos: [], n_passos: 0 });
+  const ultima = lista[lista.length - 1];
+  if (ultima && !ultima.resposta && !ultima.direto) ultima.andamento = ultima.enviando ? "Enviando…" : trabalhando(e);
+  return lista;
+}
+function cartaoAnexo(a) {
+  const imagem = a.tipo === "png" || a.tipo === "jpg";
+  const mini = imagem ? el("img", { class: "mini", src: "anexo/" + a.id, alt: "", loading: "lazy" }) : el("span", { class: "mini", text: a.tipo.toUpperCase() });
+  return el("button", { class: "anexo", type: "button", onclick: () => abrirAnexo(a) }, mini,
+    el("div", null, el("b", { text: a.titulo }), el("span", { class: "meta", text: nomeDia(a.quando_ms) + " " + hora(a.quando_ms) + " · " + tamanho(a.tamanho) })));
+}
+function anexoNaConversa(a) {
+  if (a.tipo !== "png" && a.tipo !== "jpg") return cartaoAnexo(a);
+  return el("button", { class: "foto", type: "button", onclick: () => abrirAnexo(a) }, el("img", { src: "anexo/" + a.id, alt: "", loading: "lazy" }), el("span", { text: a.titulo }));
+}
+function noTroca(t, anexos, inteira) {
+  const n = el("article", { class: "troca" });
+  if (t.pedido) n.append(el("div", { class: "pedido" + (t.enviando ? " enviando" : ""), text: t.pedido }));
+  if (inteira && t.passos && t.passos.length) n.append(el("ul", { class: "passos" }, t.passos.map(p => el("li", { text: p.replace(/…$/, "") }))));
+  if (t.direto) n.append(el("p", { class: "texto direto", text: t.direto }));
+  if (t.resposta) n.append(markdown(t.resposta));
+  if (t.andamento) n.append(el("div", { class: "andamento tom-vivo" }, el("i", { class: "ponto pulsa" }), t.andamento));
+  for (const a of anexos || []) n.append(anexoNaConversa(a));
+  const meta = [hora(t.quando_ms)];
+  if (t.n_passos) meta.push(t.n_passos === 1 ? "1 passo" : t.n_passos + " passos");
+  if (!t.enviando) n.append(el("div", { class: "meta", text: meta.join(" · ") }));
+  return n;
+}
+// Anexos feitos durante uma troca aparecem dentro dela.
+function anexosDe(lista, i, anexos) {
+  const de = lista[i].quando_ms, ate = i + 1 < lista.length ? lista[i + 1].quando_ms : Infinity;
+  return (anexos || []).filter(a => a.quando_ms >= de && a.quando_ms < ate).reverse();
+}
+function pintarConversa(e) {
+  const lista = conversaDeAgora(e), assinatura = JSON.stringify([lista, (e.anexos || []).map(a => a.id)]);
+  if (assinatura === visto.conversa) return;
+  visto.conversa = assinatura;
+  const c = $("conversa"), noFim = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+  const nos = []; let dia = 0;
+  lista.forEach((t, i) => {
+    if (chaveDia(t.quando_ms) !== dia) { dia = chaveDia(t.quando_ms); nos.push(el("div", { class: "dia", text: nomeDia(t.quando_ms) })); }
+    nos.push(noTroca(t, anexosDe(lista, i, e.anexos)));
+  });
+  c.replaceChildren(...nos);
+  if (noFim) { c.scrollTop = c.scrollHeight; c.querySelectorAll("img").forEach(im => im.addEventListener("load", () => { c.scrollTop = c.scrollHeight; }, { once: true })); }
+}
+function pintarPrevia(e) {
+  $("previa").hidden = !e.previa;
+  if (e.previa) { $("previa-titulo").textContent = "Enviar para " + e.previa.para + "?"; $("previa-texto").textContent = e.previa.texto; }
+}
+function pintarTarefas(e) {
+  const assinatura = JSON.stringify(e.tentaculos || []) + Math.floor(e.agora_ms / 60000);
+  if (assinatura === visto.tarefas) return;
+  visto.tarefas = assinatura;
+  const itens = (e.tentaculos || []).map(t => {
+    const [rotulo, tom] = ROTULO[t.estado] || [t.estado, "neutro"];
+    return el("button", { class: "item", type: "button", onclick: () => abrirTarefa(t.id) },
+      el("div", { class: "cima" }, el("b", { text: t.nome }), el("span", { class: "pilula tom-" + tom }, t.estado === "rodando" && el("i", { class: "ponto pulsa" }), rotulo)),
+      el("p", { text: t.resumo || t.tarefa }), el("div", { class: "meta", text: haQuanto(t.mudou_ms, e.agora_ms) }));
+  });
+  $("lista-tarefas").replaceChildren(...(itens.length ? itens : [el("div", { class: "vazio", text: "Nenhuma tarefa" })]));
+}
+function pintarArquivos(e) {
+  const assinatura = (e.anexos || []).map(a => a.id).join();
+  if (assinatura !== visto.arquivos) {
+    visto.arquivos = assinatura;
+    const itens = (e.anexos || []).map(cartaoAnexo);
+    $("lista-arquivos").replaceChildren(itens.length ? el("div", { class: "lista-anexos" }, itens) : el("div", { class: "vazio", text: "Nenhum arquivo" }));
+  }
+}
+function pintarMarcas(e) {
+  const avisos = e.avisos || [], rodando = (e.tentaculos || []).filter(t => t.estado === "rodando").length, mt = $("marca-tarefas");
+  mt.hidden = !avisos.length && !rodando;
+  mt.className = (avisos.length ? "" : "so-ponto ") + (avisos.some(a => a.nivel >= 3) ? "tom-atencao" : "tom-vivo");
+  mt.textContent = avisos.length || "";
+  const ultimo = Number(guardado.ler("otto.arquivos") || 0), novos = (e.anexos || []).filter(a => a.quando_ms > ultimo).length, ma = $("marca-arquivos");
+  if (aba === "arquivos" && novos) { guardado.gravar("otto.arquivos", String(e.anexos[0].quando_ms)); ma.hidden = true; }
+  else { ma.hidden = !novos; ma.textContent = novos || ""; }
+}
+function pintar(e) {
+  E = e;
+  pintarSituacao(e); pintarConversa(e); pintarPrevia(e); pintarTarefas(e); pintarArquivos(e); pintarMarcas(e);
+  $("falar").disabled = !!e.pausado && voz.estado === "parada";
+  ajustarEnviar();
+}
+let rodada = null;
+async function atualizar() {
+  clearTimeout(rodada);
+  try {
+    pintar(await (await buscar("estado")).json()); falhas = 0;
+  } catch (erro) {
+    if (++falhas > 1) situacao("sem conexão", "falha");
+  }
+  if (!document.hidden) rodada = setTimeout(atualizar, E && (trabalhando(E) || pendente || voz.estado !== "parada") ? 1000 : 2000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizar(); });
+
+// ---------- pedido por escrito ----------
+function ajustarEnviar() {
+  const ocupado = !!(E && E.celular && E.celular.rodando && E.agora_ms - (E.celular.quando_ms || 0) < 600000) || !!pendente;
+  $("enviar").disabled = !$("pedido").value.trim() || ocupado;
+}
+function crescer() { const p = $("pedido"); p.style.height = "auto"; p.style.height = Math.min(p.scrollHeight, 132) + "px"; ajustarEnviar(); }
+$("pedido").addEventListener("input", crescer);
+async function pedir(texto) {
+  pendente = { texto, quando: E ? E.agora_ms : Date.now() };
+  if (E) { pintarConversa(E); $("conversa").scrollTop = $("conversa").scrollHeight; }
+  ajustarEnviar();
+  try { await mandar("pedido", texto); return true; }
+  catch (erro) { pendente = null; visto.conversa = ""; recado("Não entregue: " + erro.message); return false; }
+  finally { atualizar(); }
+}
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const t = $("pedido").value.trim();
+  if (!t || $("enviar").disabled) return;
+  $("pedido").value = ""; crescer(); $("pedido").blur();
+  if (!(await pedir(t))) { $("pedido").value = t; crescer(); }
+});
+$("pedido").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); $("f").requestSubmit(); } });
+// A confirmação da prévia vai como pedido de texto: o gancho do Otto é quem envia de fato.
+$("previa-sim").addEventListener("click", () => { $("previa").hidden = true; pedir("Pode enviar."); });
+$("previa-nao").addEventListener("click", () => { $("previa").hidden = true; pedir("Não envia."); });
+
+// ---------- parar (segurando) e retomar ----------
+let seguraParar = null;
+function largarParar() { clearTimeout(seguraParar); seguraParar = null; $("parar").classList.remove("segurando"); }
+$("parar").addEventListener("pointerdown", ev => {
+  ev.preventDefault(); largarParar();
+  $("parar").classList.add("segurando");
+  seguraParar = setTimeout(async () => {
+    largarParar(); vibrar(40); pausadoEm = Date.now();
+    voz.cancelar = true; falando = false;
+    try { await mandar("parar"); } catch (erro) { recado("Não consegui parar: " + erro.message); }
+    atualizar();
+  }, 600);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(n => $("parar").addEventListener(n, () => { if (seguraParar) { largarParar(); recado("Segure para parar"); } }));
+$("parar").addEventListener("contextmenu", ev => ev.preventDefault());
+$("retomar").addEventListener("click", () => { if (Date.now() - pausadoEm > 1200) pedir("retoma"); });
+
+// ---------- voz: o som do microfone vai para o computador em pedaços ----------
+// Segurar fala e soltar envia; um toque curto trava a escuta (toque de novo envia, Cancelar descarta).
+const TOQUE_MS = 350, LIMITE_TRAVADA_S = 180;
+const voz = { estado: "parada", travada: false, apertado: false, desde: 0, soltoEm: 0, cancelar: false, inicio: 0 };
+let som = null, fila = [], falando = false, largar = null, relogio = null;
+async function abrirSom() {
+  if (som) { clearTimeout(largar); return som; }
+  const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  const no = ctx.createScriptProcessor(2048, 1, 1);
+  no.onaudioprocess = ev => {
+    if (!falando) return;
+    const f = ev.inputBuffer.getChannelData(0), b = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) b[i] = Math.max(-32768, Math.min(32767, f[i] * 32768));
+    fila.push(b);
+  };
+  const mudo = ctx.createGain(); mudo.gain.value = 0;
+  ctx.createMediaStreamSource(fluxo).connect(no); no.connect(mudo); mudo.connect(ctx.destination);
+  som = { fluxo, ctx };
+  return som;
+}
+function fecharSom() { if (som) { som.fluxo.getTracks().forEach(t => t.stop()); som.ctx.close(); som = null; } }
+async function escoar() {
+  while (falando || fila.length) {
+    if (!fila.length) { await new Promise(r => setTimeout(r, 60)); continue; }
+    const partes = fila.splice(0), total = partes.reduce((n, p) => n + p.length, 0), tudo = new Int16Array(total);
+    let o = 0; for (const p of partes) { tudo.set(p, o); o += p.length; }
+    try { await mandar("voz/audio", tudo.buffer); } catch (erro) { fila = []; falando = false; throw erro; }
+  }
+}
+function pintarVoz() {
+  const b = $("falar");
+  b.classList.toggle("abrindo", voz.estado === "abrindo");
+  b.classList.toggle("ouvindo", voz.estado === "ouvindo");
+  b.classList.toggle("travada", voz.estado === "ouvindo" && voz.travada);
+  $("cancelar").hidden = !(voz.estado === "ouvindo" && voz.travada);
+  $("relogio").hidden = voz.estado !== "ouvindo";
+  clearInterval(relogio);
+  if (voz.estado === "ouvindo") {
+    const tique = () => {
+      const s = Math.floor((Date.now() - voz.inicio) / 1000);
+      $("relogio").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      if (voz.travada && s >= LIMITE_TRAVADA_S) terminarVoz(false);
+    };
+    tique(); relogio = setInterval(tique, 500);
+  }
+  if (E) pintarSituacao(E);
+}
+// Encerra a escuta: enviar (solta e manda ao Otto) ou descartar.
+function terminarVoz(enviar) {
+  if (voz.estado !== "ouvindo") return;
+  voz.cancelar = !enviar;
+  if (enviar) setTimeout(() => { falando = false; }, 250); else { fila = []; falando = false; }
+}
+async function apertar(ev) {
+  ev.preventDefault();
+  if (voz.estado === "ouvindo" && voz.travada) { terminarVoz(true); return; }
+  if (voz.estado !== "parada") return;
+  if (!window.isSecureContext || !navigator.mediaDevices) { recado("A voz só funciona pelo endereço https"); return; }
+  try { $("falar").setPointerCapture(ev.pointerId); } catch (e) {}
+  Object.assign(voz, { estado: "abrindo", travada: false, apertado: true, desde: performance.now(), soltoEm: 0, cancelar: false });
+  pintarVoz();
+  let iniciou = false;
+  try {
+    await abrirSom(); fila = [];
+    await mandar("voz/iniciar"); iniciou = true;
+    if (!voz.apertado) {
+      // Soltou antes de a escuta abrir: toque curto trava; apertão longo não gravou nada.
+      if (voz.soltoEm - voz.desde < TOQUE_MS) voz.travada = true; else throw new Error("");
+    }
+    falando = true; voz.estado = "ouvindo"; voz.inicio = Date.now(); vibrar(15);
+    pintarVoz();
+    await escoar();
+    await mandar(voz.cancelar ? "voz/cancelar" : "voz/soltar");
+    if (!voz.cancelar) vibrar(10);
+  } catch (erro) {
+    falando = false; fila = [];
+    if (iniciou) { try { await mandar("voz/cancelar"); } catch (e2) {} }
+    if (erro.message) recado(erro.name === "NotAllowedError" ? "Sem permissão para o microfone" : "Voz: " + erro.message);
+  }
+  voz.estado = "parada"; voz.travada = false; voz.apertado = false;
+  pintarVoz();
+  largar = setTimeout(fecharSom, 60000);
+  atualizar();
+}
+function soltar() {
+  if (!voz.apertado) return;
+  voz.apertado = false; voz.soltoEm = performance.now();
+  if (voz.estado !== "ouvindo" || voz.travada) return;
+  if (voz.soltoEm - voz.desde < TOQUE_MS) { voz.travada = true; pintarVoz(); } else terminarVoz(true);
+}
+$("falar").addEventListener("pointerdown", apertar);
+["pointerup", "pointercancel"].forEach(n => $("falar").addEventListener(n, soltar));
+$("falar").addEventListener("contextmenu", ev => ev.preventDefault());
+$("cancelar").addEventListener("click", () => terminarVoz(false));
+
+// ---------- abas ----------
+function irPara(nova) {
+  aba = nova;
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("ativa", b.dataset.aba === nova);
+  for (const s of document.querySelectorAll(".tela")) s.hidden = s.id !== "tela-" + nova;
+  if (nova === "conversas" && !conversas.carregou) carregarConversas(true);
+  if (nova === "agora") $("conversa").scrollTop = $("conversa").scrollHeight;
+  if (E) pintarMarcas(E);
+}
+for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => { if (b.dataset.aba === "conversas" && aba !== "conversas") conversas.carregou = false; irPara(b.dataset.aba); });
+
+// ---------- conversas passadas ----------
+const conversas = { trocas: [], antes: null, mais: false, carregou: false, buscando: false };
+async function carregarConversas(doInicio) {
+  if (conversas.buscando) return;
+  conversas.buscando = true;
+  try {
+    const j = await (await buscar("historico?limite=40" + (!doInicio && conversas.antes ? "&antes=" + conversas.antes : ""))).json();
+    conversas.trocas = doInicio ? j.trocas : conversas.trocas.concat(j.trocas);
+    conversas.antes = j.antes; conversas.mais = j.mais; conversas.carregou = true;
+    pintarConversas();
+  } catch (erro) { recado(erro.message); }
+  conversas.buscando = false;
+}
+function pintarConversas() {
+  const nos = []; let dia = 0;
+  for (const t of conversas.trocas) {
+    if (!t.pedido && !t.resposta) continue;
+    if (chaveDia(t.quando_ms) !== dia) { dia = chaveDia(t.quando_ms); nos.push(el("div", { class: "grupo", text: nomeDia(t.quando_ms) })); }
+    nos.push(el("button", { class: "item", type: "button", onclick: () => abrirTroca(t) },
+      el("div", { class: "cima" }, el("b", { text: t.pedido || "Otto" }), el("span", { class: "meta", text: hora(t.quando_ms) })),
+      (t.resposta || t.direto) && el("p", { text: t.resposta || t.direto })));
+  }
+  if (!nos.length) nos.push(el("div", { class: "vazio", text: "Nenhuma conversa" }));
+  if (conversas.mais) nos.push(el("button", { class: "botao pequeno", id: "mais", type: "button", text: "Mais antigas", onclick: () => carregarConversas(false) }));
+  $("lista-conversas").replaceChildren(...nos);
+}
+
+// ---------- folha de detalhe ----------
+let folhaAberta = false;
+function abrirFolha(titulo, corpo, pe) {
+  $("folha-titulo").textContent = titulo;
+  $("folha-corpo").className = "rolagem"; $("folha-corpo").replaceChildren(...[corpo].flat()); $("folha-corpo").scrollTop = 0;
+  $("folha-pe").replaceChildren(...(pe || [])); $("folha-pe").hidden = !pe || !pe.length;
+  $("folha").hidden = false;
+  if (!folhaAberta) { folhaAberta = true; if (!APP) history.pushState({ folha: 1 }, ""); }
+}
+function fecharFolha(deVoltar) {
+  if (!folhaAberta) return false;
+  folhaAberta = false; $("folha").hidden = true; $("folha-corpo").replaceChildren();
+  if (!APP && !deVoltar) history.back();
+  return true;
+}
+$("folha-fechar").addEventListener("click", () => fecharFolha(false));
+window.addEventListener("popstate", () => fecharFolha(true));
+// O botão Voltar do aplicativo pergunta aqui se a página ainda tem para onde voltar.
+window.ottoVoltar = () => { if (fecharFolha(true)) return true; if (aba !== "agora") { irPara("agora"); return true; } return false; };
+
+function abrirTroca(t) {
+  const anexos = ((E && E.anexos) || []).filter(a => a.quando_ms >= t.quando_ms && a.quando_ms <= t.fim_ms + 120000);
+  abrirFolha(nomeDia(t.quando_ms) + ", " + hora(t.quando_ms), noTroca(t, anexos, true));
+}
+
+async function abrirTarefa(id) {
+  let t;
+  try { t = await (await buscar("tentaculo?id=" + encodeURIComponent(id))).json(); if (!t.ok) throw new Error(t.erro); }
+  catch (erro) { recado(erro.message); return; }
+  const [rotulo, tom] = ROTULO[t.estado] || [t.estado, "neutro"];
+  const corpo = [el("div", { class: "linha-estado" },
+    el("span", { class: "pilula tom-" + tom }, t.estado === "rodando" && el("i", { class: "ponto pulsa" }), rotulo),
+    el("span", { class: "meta", text: haQuanto(t.mudou_ms, E ? E.agora_ms : Date.now()) }),
+    t.estado === "rodando" && el("button", { class: "botao pequeno", type: "button", text: "Parar tarefa", onclick: async ev => {
+      ev.target.disabled = true;
+      try { await mandarJson("tentaculo/parar", { id }); abrirTarefa(id); } catch (erro) { recado(erro.message); }
+      atualizar();
+    } }))];
+  if (t.resultado) corpo.push(el("h4", { text: "Resultado" }), markdown(t.resultado));
+  else if (t.resumo) corpo.push(el("p", { class: "texto", text: t.resumo }));
+  if ((t.arquivos || []).length) {
+    corpo.push(el("h4", { text: "Arquivos" }), el("div", { class: "lista-anexos" }, t.arquivos.map(a =>
+      el("button", { class: "anexo", type: "button", disabled: !a.legivel, onclick: () => abrirArquivoDaTarefa(t, a.nome) },
+        el("span", { class: "mini", text: (a.nome.split(".").pop() || "").slice(0, 4).toUpperCase() }),
+        el("div", null, el("b", { text: a.nome }), el("span", { class: "meta", text: tamanho(a.tamanho) }))))));
+  }
+  corpo.push(el("h4", { text: "Tarefa" }), el("p", { class: "texto", lang: "pt-BR", text: t.tarefa }));
+  const campo = el("textarea", { class: "campo", rows: "1", placeholder: t.estado === "precisa" ? "Responder" : "Dizer algo", "aria-label": "Instrução para a tarefa" });
+  const envia = el("button", { class: "redondo", type: "button", "aria-label": "Enviar", onclick: async () => {
+    const texto = campo.value.trim(); if (!texto) return;
+    envia.disabled = true;
+    try { await mandarJson("tentaculo/dizer", { id, texto }); recado("Entregue a " + t.nome); abrirTarefa(id); }
+    catch (erro) { recado(erro.message); envia.disabled = false; }
+    atualizar();
+  } }, $("enviar").firstElementChild.cloneNode(true));
+  abrirFolha(t.nome, corpo, [campo, envia]);
+}
+async function abrirArquivoDaTarefa(t, nome) {
+  try {
+    const j = await mandarJson("tentaculo/arquivo", { id: t.id, nome });
+    const volta = el("button", { class: "botao pequeno", type: "button", text: "Voltar para " + t.nome, onclick: () => abrirTarefa(t.id) });
+    abrirFolha(nome, nome.toLowerCase().endsWith(".md") ? markdown(j.texto) : el("p", { class: "texto", text: j.texto }), [volta]);
+  } catch (erro) { recado(erro.message); }
+}
+$("nova-tarefa").addEventListener("click", () => {
+  const nome = el("input", { class: "campo", id: "nt-nome", maxlength: "60", autocomplete: "off", enterkeyhint: "next" });
+  const tarefa = el("textarea", { class: "campo", id: "nt-tarefa", rows: "7", maxlength: "4000" });
+  const comeca = el("button", { class: "botao primario", type: "button", text: "Começar", onclick: async () => {
+    if (!nome.value.trim() || tarefa.value.trim().length < 8) { recado("Dê um nome e descreva a tarefa"); return; }
+    comeca.disabled = true;
+    try { await mandarJson("tentaculo/novo", { nome: nome.value, tarefa: tarefa.value }); fecharFolha(false); recado("Tarefa começou"); }
+    catch (erro) { recado(erro.message); comeca.disabled = false; }
+    atualizar();
+  } });
+  abrirFolha("Nova tarefa", [el("label", { for: "nt-nome", text: "Nome" }), nome, el("label", { for: "nt-tarefa", text: "O que fazer" }), tarefa], [comeca]);
+  nome.focus();
+});
+
+async function abrirAnexo(a) {
+  const fora = APP && el("button", { class: "botao", type: "button", text: "Abrir em outro aplicativo", onclick: () => APP.abrirAnexo(a.id) });
+  if (a.tipo === "pdf") {
+    if (APP) APP.abrirAnexo(a.id); else window.open("anexo/" + a.id, "_blank", "noopener");
+    return;
+  }
+  if (a.tipo === "png" || a.tipo === "jpg") {
+    const im = el("img", { class: "imagem-inteira", src: "anexo/" + a.id, alt: a.titulo, onclick: () => im.classList.toggle("zoom") });
+    abrirFolha(a.titulo, im, fora ? [fora] : null);
+    $("folha-corpo").classList.add("com-imagem");
+    return;
+  }
+  try {
+    const texto = await (await buscar("anexo/" + a.id)).text();
+    abrirFolha(a.titulo, a.tipo === "md" ? markdown(texto) : el("p", { class: "texto", text: texto }), fora ? [fora] : null);
+  } catch (erro) { recado(erro.message); }
+}
+
+// ---------- teclado ----------
+// Com o teclado aberto a janela encolhe: some o microfone e as abas para sobrar conversa.
+let alturaCheia = window.innerHeight;
+function medirTeclado() {
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > alturaCheia) alturaCheia = h;
+  document.body.classList.toggle("teclado", h < alturaCheia - 140);
+  if (aba === "agora") $("conversa").scrollTop = $("conversa").scrollHeight;
+}
+window.addEventListener("resize", medirTeclado);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", medirTeclado);
+window.addEventListener("orientationchange", () => { alturaCheia = 0; setTimeout(medirTeclado, 300); });
+
+atualizar();
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+{
+  "language": "portuguese",
+  "voice": {
+    "enabled": true,
+    "mode": "hold",
+    "autoSubmit": true
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/op gancho",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/op hud pronto --hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/op porteiro",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/op hud agindo --hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/op fim --hook"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(op ver)",
+      "Bash(op ver:*)",
+      "Bash(op janelas)",
+      "Bash(op janelas:*)",
+      "Bash(op apps:*)",
+      "Bash(op lote:*)",
+      "Bash(op clicar:*)",
+      "Bash(op arrastar:*)",
+      "Bash(op apontar:*)",
+      "Bash(op digitar:*)",
+      "Bash(op tecla:*)",
+      "Bash(op tecla-em:*)",
+      "Bash(op rolar:*)",
+      "Bash(op esperar:*)",
+      "Bash(op area:*)",
+      "Bash(op mover:*)",
+      "Bash(op focar:*)",
+      "Bash(op cheia)",
+      "Bash(op flutuar)",
+      "Bash(op abrir:*)",
+      "Bash(op pausar:*)",
+      "Read(~/.cache/operador/**)",
+      "Bash(op texto)",
+      "Bash(op texto:*)",
+      "Bash(op copiado)",
+      "Bash(op abas)",
+      "Bash(op abas:*)",
+      "Bash(op aba:*)",
+      "Bash(op elementos)",
+      "Bash(op elementos:*)",
+      "Bash(op acionar:*)",
+      "Bash(sleep:*)",
+      "Bash(echo:*)",
+      "Bash(true)",
+      "Bash(op apelido:*)",
+      "Bash(op apelidos)",
+      "Bash(op colar)",
+      "Bash(op colar:*)",
+      "Bash(op inspecionar-campos)",
+      "Bash(op inspecionar-campos:*)",
+      "Bash(op previa:*)",
+      "Bash(op marcar:*)",
+      "Bash(op assentar)",
+      "Bash(op assentar:*)",
+      "Bash(op tentaculo:*)",
+      "Bash(op tentaculos)",
+      "Bash(op avisos)",
+      "Bash(op anexar:*)",
+      "Bash(op pesquisar:*)",
+      "Bash(op site:*)",
+      "Bash(op mensagem:*)",
+      "Bash(op fim:*)",
+      "Bash(op agentes)",
+      "Bash(op agente:*)",
+      "Bash(op agente-enviar:*)",
+      "Bash(op agente-limpar:*)",
+      "Bash(op agente-qual:*)",
+      "Bash(op agente-novo:*)",
+      "Bash(op baixar:*)", "Bash(op gravar:*)",
+      "Bash(op agente-esperar:*)",
+      "Bash(op secao:*)",
+      "Bash(op escrever-mao:*)",
+      "Bash(op desenhar:*)",
+      "Bash(op desenhar-imagem:*)",
+      "Bash(op referencia:*)",
+      "Read(saberes/**)",
+      "Bash(op mesa)",
+      "Bash(op mesa:*)"
+    ],
+    "deny": [
+      "Bash(op motor:*)",
+      "Bash(op _codex:*)",
+      "Bash(op enviar:*)",
+      "Bash(op voz:*)",
+      "Bash(op retomar:*)",
+      "Bash(op gancho:*)",
+      "Bash(op escuta:*)",
+      "Bash(op terminal:*)",
+      "Bash(op hud:*)",
+      "Bash(op config:*)",
+      "Bash(op porteiro:*)",
+      "Bash(op sessao:*)",
+      "Bash(op porteiro)",
+      "Bash(op gancho)"
+    ],
+    "defaultMode": "dontAsk",
+    "disableAutoMode": "disable"
+  }
+}

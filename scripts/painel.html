@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otto: tempo de cada etapa</title>
+<style>
+@font-face { font-family: Figtree; src: url(data:font/woff2;base64,/*FONTE*/) format("woff2"); font-weight: 300 900; }
+:root { --fundo: #fff; --tinta: #111; --fraca: #6b6b6b; --linha: #e6e6e6; --azul: #1757ac; --faixa: #f5f6f8; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: Figtree, system-ui, sans-serif; font-size: 14px; color: var(--tinta); background: var(--fundo); display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; align-items: center; gap: 24px; padding: 14px 20px 10px; }
+h1 { font-size: 18px; font-weight: 700; margin: 0; }
+nav { display: flex; gap: 4px; }
+nav button, .pag button { font: inherit; border: 0; background: none; color: var(--fraca); padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+nav button[aria-selected=true] { background: var(--faixa); color: var(--tinta); font-weight: 600; }
+.pag { margin-left: auto; display: flex; align-items: center; gap: 4px; color: var(--fraca); }
+.pag button { background: var(--faixa); color: var(--tinta); }
+.pag button:disabled { opacity: .35; cursor: default; }
+#legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 20px 10px; color: var(--fraca); font-size: 13px; }
+#legenda span { display: inline-flex; align-items: center; gap: 6px; }
+#legenda i, .ponto { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--linha); }
+#grafico { flex: 1; min-width: 0; position: relative; padding: 12px 20px; }
+#detalhe { width: 340px; flex: none; border-left: 1px solid var(--linha); padding: 14px 16px; overflow: auto; }
+#detalhe h2 { font-size: 14px; margin: 0 0 4px; font-weight: 700; }
+#detalhe p { margin: 0 0 10px; color: var(--fraca); text-align: justify; hyphens: auto; }
+#detalhe table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+#detalhe td { padding: 3px 0; vertical-align: top; }
+#detalhe td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+#detalhe tr.total td { border-top: 1px solid var(--linha); font-weight: 700; padding-top: 5px; }
+#detalhe .cmd { font-size: 12.5px; word-break: break-all; }
+svg { display: block; width: 100%; height: 100%; }
+svg text { font-family: Figtree, system-ui, sans-serif; fill: var(--tinta); font-size: 12.5px; }
+svg text.fraco { fill: var(--fraca); }
+svg .linha { stroke: var(--linha); stroke-width: 1; }
+svg .alvo { fill: transparent; cursor: pointer; }
+svg .alvo:hover, svg .alvo.sel { fill: rgba(23, 87, 172, .07); }
+#dica { position: fixed; pointer-events: none; background: #111; color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; max-width: 340px; display: none; z-index: 5; }
+#vazio { color: var(--fraca); padding: 30px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Otto: tempo de cada etapa</h1>
+  <nav id="abas"></nav>
+  <div class="pag"><button id="antes">‹</button><span id="pagina"></span><button id="depois">›</button></div>
+</header>
+<div id="legenda"></div>
+<main>
+  <div id="grafico"></div>
+  <aside id="detalhe"></aside>
+</main>
+<div id="dica"></div>
+<script>
+const D = /*DADOS*/;
+const ET = D.etapas, $ = id => document.getElementById(id);
+const ABAS = [["testes", "Testes medidos"], ["historico", "Todos os pedidos do período"], ["resumo", "Onde o tempo vai"]];
+let aba = D.medidos.length ? "testes" : "historico", pag = 0, sel = null;
+const seg = ms => ms >= 10000 ? (ms / 1000).toFixed(0) + " s" : ms >= 1000 ? (ms / 1000).toFixed(1).replace(".", ",") + " s" : Math.round(ms) + " ms";
+const hora = ms => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const VIA = { gancho: "gancho sem marca de voz", tecla: "tecla 8", conversa: "escuta contínua", celular: "celular, por voz", texto: "celular, por texto" };
+
+$("legenda").innerHTML = ET.map(e => `<span><i style="background:${e.cor}"></i>${e.nome}</span>`).join("");
+function abas() {
+  $("abas").innerHTML = ABAS.map(([k, n]) => `<button aria-selected="${k === aba}" data-k="${k}">${n}</button>`).join("");
+  $("abas").querySelectorAll("button").forEach(b => b.onclick = () => { aba = b.dataset.k; pag = 0; sel = null; pintar(); });
+}
+function passo(max) { const alvo = max / 6, p = Math.pow(10, Math.floor(Math.log10(alvo))); return [1, 2, 5, 10].map(m => m * p).find(v => v >= alvo); }
+
+// Barras deitadas: uma linha por pedido (ou por grupo), com o total na ponta.
+function deitadas(linhas, rotulo, larguraRotulo) {
+  const g = $("grafico"), W = g.clientWidth - 40, H = g.clientHeight - 24, topo = 4, base = 26;
+  const alt = Math.min(34, (H - topo - base) / linhas.length), barra = Math.min(20, alt - 8);
+  const x0 = larguraRotulo, x1 = W - 70, max = Math.max(...linhas.map(l => l.total), 1), st = passo(max), teto = Math.ceil(max / st) * st, sx = v => x0 + (x1 - x0) * v / teto;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tempo de cada etapa por pedido">`;
+  for (let v = 0; v <= teto; v += st) s += `<line class="linha" x1="${sx(v)}" x2="${sx(v)}" y1="${topo}" y2="${H - base}"/><text class="fraco" x="${sx(v)}" y="${H - 8}" text-anchor="middle">${seg(v)}</text>`;
+  linhas.forEach((l, i) => {
+    const y = topo + i * alt + (alt - barra) / 2;
+    s += `<text x="0" y="${y + barra / 2 + 4}">${esc(rotulo(l))}</text>`;
+    let x = x0; const partes = ET.filter(e => l.e[e.k] > 0);
+    partes.forEach((e, j) => {
+      const w = Math.max(1, sx(l.e[e.k]) - x0 - (j < partes.length - 1 ? 2 : 0)), ult = j === partes.length - 1, r = ult ? Math.min(4, w / 2) : 0;
+      s += `<path fill="${e.cor}" d="M${x},${y}h${w - r}${r ? `a${r},${r} 0 0 1 ${r},${r}v${barra - 2 * r}a${r},${r} 0 0 1 -${r},${r}` : `v${barra}`}H${x}z" data-dica="${esc(e.nome + ": " + seg(l.e[e.k]))}"/>`;
+      x += sx(l.e[e.k]) - x0;
+    });
+    s += `<text x="${x + 6}" y="${y + barra / 2 + 4}" font-weight="600">${seg(l.total)}</text>`;
+    s += `<rect class="alvo${sel === l ? " sel" : ""}" x="0" y="${topo + i * alt}" width="${W}" height="${alt}" data-i="${i}"/>`;
+  });
+  g.innerHTML = s + "</svg>";
+  g.querySelectorAll(".alvo").forEach(r => r.onclick = () => { sel = linhas[+r.dataset.i]; pintar(); });
+}
+
+// Colunas em pé, em ordem de data: cabem centenas de pedidos na largura.
+function colunas(linhas) {
+  const g = $("grafico"), W = g.clientWidth - 40, H = g.clientHeight - 24, x0 = 44, topo = 8, base = 22;
+  const larg = (W - x0) / linhas.length, barra = Math.max(2, Math.min(24, larg - 2));
+  const ordenados = linhas.map(l => l.total).sort((a, b) => a - b), corte = ordenados[Math.floor(ordenados.length * .97)] || 1;
+  const st = passo(corte), teto = Math.ceil(corte / st) * st, sy = v => H - base - (H - base - topo) * Math.min(v, teto) / teto;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tempo de cada pedido, em ordem de data">`;
+  for (let v = 0; v <= teto; v += st) s += `<line class="linha" x1="${x0}" x2="${W}" y1="${sy(v)}" y2="${sy(v)}"/><text class="fraco" x="${x0 - 6}" y="${sy(v) + 4}" text-anchor="end">${seg(v)}</text>`;
+  let dia = "";
+  linhas.forEach((l, i) => {
+    const x = x0 + i * larg + (larg - barra) / 2, d = new Date(l.quando).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    if (d !== dia) { dia = d; s += `<text class="fraco" x="${x}" y="${H - 6}">${d}</text>`; }
+    let acum = 0;
+    ET.forEach(e => {
+      const v = l.e[e.k]; if (v <= 0 || acum >= teto) return;
+      const y1 = sy(acum), y2 = sy(acum + v), h = Math.max(1, y1 - y2 - (barra > 4 ? 1 : 0));
+      s += `<rect fill="${e.cor}" x="${x}" y="${y1 - h}" width="${barra}" height="${h}"/>`; acum += v;
+    });
+    if (l.total > teto) s += `<path d="M${x},${topo - 1}l${barra / 2},-5l${barra / 2},5z" fill="#111"/>`;
+    s += `<rect class="alvo${sel === l ? " sel" : ""}" x="${x0 + i * larg}" y="0" width="${larg}" height="${H - base}" data-i="${i}" data-dica="${esc((l.frase || "").slice(0, 60) + " · " + seg(l.total))}"/>`;
+  });
+  g.innerHTML = s + "</svg>";
+  g.querySelectorAll(".alvo").forEach(r => r.onclick = () => { sel = linhas[+r.dataset.i]; pintar(); });
+}
+
+function detalhe() {
+  const d = $("detalhe");
+  if (aba === "resumo" && !(sel && sel.nome)) {
+    const tot = Object.values(D.soma).reduce((a, b) => a + b, 0) || 1;
+    d.innerHTML = `<h2>Soma de todos os pedidos</h2><p>${D.historico.length} pedidos, ${seg(tot)} ao todo. Os pedidos feitos antes de a medição ser ligada não têm as três primeiras etapas.</p><table>` +
+      ET.map(e => `<tr><td><span class="ponto" style="background:${e.cor}"></span> ${e.nome}</td><td>${seg(D.soma[e.k])} · ${Math.round(100 * D.soma[e.k] / tot)}%</td></tr>`).join("") + "</table>";
+    return;
+  }
+  if (!sel) { d.innerHTML = `<p>Clique em uma barra para ver cada etapa em milissegundos.</p>`; return; }
+  const titulo = sel.nome ? `${sel.nome} (mediana de ${sel.n})` : (sel.id ? sel.id + " · " : "") + sel.frase;
+  let h = `<h2>${esc(titulo)}</h2>`;
+  if (!sel.nome) h += `<p>${hora(sel.quando)} · ${sel.motor === "codex" ? "Codex" : "Claude"}${sel.modelo ? " · " + esc(sel.modelo) + " / " + esc(sel.esforco) : ""}${sel.fim ? " · op fim" : ""}${sel.via ? " · " + VIA[sel.via] : ""}${sel.fala != null ? " · fala de " + seg(sel.fala) : ""}${sel.completo ? "" : sel.motor === "codex" ? " · incompleto" : " · sem as etapas antes do modelo"}</p>`;
+  h += "<table>" + ET.filter(e => sel.e[e.k] > 0).map(e => `<tr><td><span class="ponto" style="background:${e.cor}"></span> ${e.nome}</td><td>${Math.round(sel.e[e.k]).toLocaleString("pt-BR")} ms</td></tr>`).join("") +
+    `<tr class="total"><td>Total</td><td>${Math.round(sel.total).toLocaleString("pt-BR")} ms</td></tr></table>`;
+  if (sel.cmds && sel.cmds.length) h += "<h2>Comandos</h2><table>" + sel.cmds.map(c => `<tr><td class="cmd">${esc(c.cmd)}</td><td>${c.ms.toLocaleString("pt-BR")} ms</td></tr>`).join("") + "</table>";
+  if (sel.ops && sel.ops.length) h += "<h2>Tempo dentro do op</h2><table>" + sel.ops.map(c => `<tr><td class="cmd">op ${esc(c.cmd)}</td><td>${c.ms.toLocaleString("pt-BR")} ms</td></tr>`).join("") + "</table>";
+  if (sel.resposta) h += `<h2>Resposta</h2><p>${esc(sel.resposta)}</p>`;
+  d.innerHTML = h;
+}
+
+function pintar() {
+  abas();
+  const g = $("grafico"), porPag = Math.max(6, Math.floor((g.clientHeight - 54) / 30));
+  let total = 1;
+  if (aba === "testes") {
+    if (!D.medidos.length) g.innerHTML = `<div id="vazio">Nenhum pedido medido por completo ainda. Faça os testes do roteiro e gere a página de novo.</div>`;
+    else { total = Math.ceil(D.medidos.length / porPag); pag = Math.min(pag, total - 1); deitadas(D.medidos.slice(pag * porPag, (pag + 1) * porPag), l => ((l.id ? l.id + "  " : "") + l.frase).slice(0, 44), 300); }
+  } else if (aba === "historico") colunas(D.historico);
+  else deitadas(D.resumo_tudo, l => `${l.nome} (${l.n})`, 230);
+  $("pagina").textContent = total > 1 ? `${pag + 1} / ${total}` : "";
+  $("antes").hidden = $("depois").hidden = total < 2;
+  $("antes").disabled = pag === 0; $("depois").disabled = pag >= total - 1;
+  detalhe();
+}
+$("antes").onclick = () => { pag--; sel = null; pintar(); };
+$("depois").onclick = () => { pag++; sel = null; pintar(); };
+addEventListener("resize", pintar);
+addEventListener("mousemove", ev => {
+  const t = ev.target.closest("[data-dica]"), d = $("dica");
+  if (!t) { d.style.display = "none"; return; }
+  d.textContent = t.dataset.dica; d.style.display = "block";
+  d.style.left = Math.min(ev.clientX + 12, innerWidth - d.offsetWidth - 8) + "px"; d.style.top = ev.clientY + 14 + "px";
+});
+pintar();
+</script>
+</body>
+</html>

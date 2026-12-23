@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="endereco" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/trocar_endereco">
+        <intent android:action="dev.pedropasin.otto.TROCAR_ENDERECO"
+            android:targetPackage="dev.pedropasin.otto" android:targetClass="dev.pedropasin.otto.MainActivity" />
+    </shortcut>
+</shortcuts>
