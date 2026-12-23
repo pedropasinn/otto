@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otto: agente de voz para o Omarchy</title>
+<meta name="description" content="Segure uma tecla, fale em português e o Otto age na tela: abre programas, clica, digita, lê a página e responde. Para Omarchy e Hyprland, com o Claude Code.">
+<link rel="icon" href="otto-icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --preto: #000; --branco: #fff; --azul: #456dff; --azul-texto: #2f4fd6; --azul-suave: #e6ecff;
+    --cinza-1: rgba(0,0,0,.62); --cinza-2: rgba(0,0,0,.14); --cinza-3: rgba(0,0,0,.05);
+    --menta: #86f2c4; --noite: #14172a;
+    --passo: clamp(10px, 1.55vh, 16px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Figtree, system-ui, sans-serif; color: var(--preto); background: var(--branco);
+    font-size: clamp(14px, 1.9vh, 18px); line-height: 1.5;
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 17vw, 250px); height: 100vh; overflow: hidden;
+  }
+  a { color: var(--azul-texto); text-decoration: none; }
+  a:hover { color: var(--azul); }
+  p { text-align: justify; hyphens: auto; }
+  code, kbd { font-family: inherit; font-weight: 600; }
+
+  main { padding: calc(var(--passo) * 2.6) clamp(24px, 4.5vw, 72px); min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  section { display: none; flex: 1; min-height: 0; flex-direction: column; gap: calc(var(--passo) * 1.5); }
+  section.ativa { display: flex; }
+  h1 { font-size: clamp(34px, min(7.4vh, 10vw), 76px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+  h2 { font-size: clamp(26px, 5vh, 50px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+  h3 { font-size: 1em; font-weight: 700; }
+  .rotulo { font-size: .72em; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--azul-texto); }
+  .lead { font-size: 1.18em; color: var(--cinza-1); }
+
+  nav { border: 0; background: var(--cinza-3); padding: calc(var(--passo) * 2.6) clamp(16px, 1.6vw, 26px); display: flex; flex-direction: column; gap: 4px; }
+  nav .marca { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.35em; margin-bottom: calc(var(--passo) * 1.6); }
+  nav .marca img { width: 44px; height: 44px; border-radius: 10px; }
+  nav button {
+    font: inherit; font-weight: 600; text-align: left; border: 0; background: none; color: var(--cinza-1);
+    padding: .55em .8em; border-radius: 10px; cursor: pointer;
+  }
+  nav button:hover { color: var(--preto); }
+  nav button[aria-selected="true"] { background: var(--branco); color: var(--preto); box-shadow: 0 0 0 1px var(--cinza-2); }
+  nav .fora { margin-top: auto; display: flex; flex-direction: column; gap: .45em; font-weight: 600; padding: 0 .8em; }
+
+  .caixa { border: 1px solid var(--cinza-2); border-radius: 14px; padding: calc(var(--passo) * 1.2) calc(var(--passo) * 1.5); background: var(--branco); }
+  .grade { display: grid; gap: var(--passo); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .caixa p { text-align: left; color: var(--cinza-1); font-size: .93em; }
+  .caixa h3 { margin-bottom: .25em; }
+  .cheia { flex: 1; min-height: 0; align-content: center; gap: calc(var(--passo) * 1.4); }
+  .cheia .caixa { padding: calc(var(--passo) * 2) calc(var(--passo) * 2.2); }
+  .cheia .caixa h3 { font-size: 1.3em; }
+  .cheia .caixa p { font-size: 1.08em; }
+  .cheia .falas li { font-size: 1.15em; }
+
+  /* Fluxo da fala até a ação */
+  .fluxo { display: grid; grid-template-columns: minmax(0, .9fr) auto minmax(0, 1fr) auto minmax(0, 1.5fr); align-items: center; gap: var(--passo); flex: 1; min-height: 0; }
+  .fluxo .seta { color: var(--cinza-2); font-size: 1.8em; font-weight: 300; }
+  .fluxo .dois { display: grid; gap: var(--passo); }
+  .tecla8 { display: grid; place-items: center; gap: .5em; text-align: center; }
+  .tecla { width: 3.1em; height: 3.1em; border-radius: 12px; border: 1px solid var(--cinza-2); display: grid; place-items: center; font-weight: 800; font-size: 1.3em; background: var(--branco); }
+  .tecla.viva { background: var(--azul); color: var(--branco); border-color: var(--azul); }
+  .tempo { font-weight: 800; color: var(--azul-texto); }
+
+  .comando { background: var(--noite); color: var(--menta); border-radius: 14px; padding: calc(var(--passo) * 1.1) calc(var(--passo) * 1.5); font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: .92em; line-height: 1.7; overflow-x: auto; white-space: pre; display: flex; justify-content: space-between; align-items: center; gap: 1em; }
+  .comando button { font: 600 .85em Figtree, sans-serif; color: var(--noite); background: var(--menta); border: 0; border-radius: 8px; padding: .45em .9em; cursor: pointer; white-space: nowrap; }
+
+  /* Teclado numérico */
+  .teclas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--passo) * 3); align-items: center; flex: 1; min-height: 0; }
+  .numerico { display: grid; grid-template-columns: repeat(3, 3.4em); gap: .55em; font-size: clamp(15px, 2.6vh, 26px); }
+  .numerico .tecla { width: 3.4em; height: 3.4em; font-size: 1em; color: var(--cinza-2); }
+  .numerico .tecla.viva { color: var(--branco); }
+  .numerico .larga { grid-column: span 2; width: auto; }
+  .lista { display: grid; gap: calc(var(--passo) * .9); }
+  .lista div { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 1em; align-items: center; }
+  .lista b { display: grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 9px; background: var(--azul); color: var(--branco); font-weight: 800; }
+  .lista span { color: var(--cinza-1); }
+  .lista strong { color: var(--preto); font-weight: 700; }
+
+  .falas { list-style: none; padding: 0; display: grid; gap: .35em; }
+  .falas li { font-weight: 600; font-size: .95em; }
+  .falas li::before { content: "“"; color: var(--azul); }
+  .falas li::after { content: "”"; color: var(--azul); }
+  table { border-collapse: collapse; width: 100%; font-size: .95em; }
+  td, th { text-align: left; padding: .5em .8em .5em 0; border-bottom: 1px solid var(--cinza-2); vertical-align: top; }
+  th { font-size: .78em; letter-spacing: .07em; text-transform: uppercase; color: var(--cinza-1); font-weight: 700; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  .aviso { background: var(--azul-suave); border-radius: 14px; padding: calc(var(--passo) * 1.1) calc(var(--passo) * 1.5); }
+  .aviso p { text-align: left; }
+
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow: auto; height: auto; min-height: 100vh; }
+    nav { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px 18px; }
+    nav .marca { margin: 0 auto 0 0; }
+    nav .fora { flex-direction: row; margin: 0; width: 100%; padding: 6px 0 0; gap: 1.2em; }
+    main { padding: 26px 20px 40px; }
+    .g2, .g3, .g4, .fluxo, .teclas { grid-template-columns: 1fr; }
+    .fluxo .seta { display: none; }
+    .numerico { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <section id="inicio" class="ativa">
+    <div>
+      <h1>Fale, e o computador faz.</h1>
+    </div>
+    <p class="lead">Otto é um agente de voz para o Omarchy. Você segura uma tecla, fala em português e solta. Ele abre programas, troca de janela, clica, digita, lê a página e responde, sem mouse.</p>
+    <div class="fluxo">
+      <div class="tecla8">
+        <div class="tecla viva">8</div>
+        <div><h3>Segure e fale</h3><p style="text-align:center;color:var(--cinza-1);font-size:.93em">teclado numérico</p></div>
+      </div>
+      <div class="seta">→</div>
+      <div class="caixa">
+        <div class="rotulo">Ouvir</div>
+        <h3>Ditado do Claude Code</h3>
+        <p>A sua assinatura transcreve a fala. Nenhuma chave de API à parte.</p>
+      </div>
+      <div class="seta">→</div>
+      <div class="dois">
+        <div class="caixa">
+          <div class="rotulo">Comando direto</div>
+          <h3>“Nova aba.” “Área três.” <span class="tempo">menos de 1 s</span></h3>
+          <p>Uma gramática em Rust entende frases curtas e age na hora, sem chamar o modelo.</p>
+        </div>
+        <div class="caixa">
+          <div class="rotulo">Pedido ao modelo</div>
+          <h3>“Resume esta página.” <span class="tempo">alguns segundos</span></h3>
+          <p>O modelo vê a tela e age em vários passos, só com os comandos liberados.</p>
+        </div>
+      </div>
+    </div>
+    <div class="comando"><span id="clone">git clone https://github.com/pedropasinn/otto.git &amp;&amp; cd otto &amp;&amp; ./instalar.sh</span><button type="button" data-copia="clone">Copiar</button></div>
+  </section>
+
+  <section id="instalar">
+    <div><div class="rotulo">Instalar</div><h2>Três comandos e uma conta.</h2></div>
+    <div class="comando"><span id="clone2">git clone https://github.com/pedropasinn/otto.git
+cd otto
+./instalar.sh</span><button type="button" data-copia="clone2">Copiar</button></div>
+    <div class="grade g4">
+      <div class="caixa"><div class="rotulo">1</div><h3>Compila o <code>op</code></h3><p>O programa em Rust que vê a tela e age no Hyprland.</p></div>
+      <div class="caixa"><div class="rotulo">2</div><h3>Liga a sessão</h3><p>Manual e permissões do Claude Code que o Otto usa.</p></div>
+      <div class="caixa"><div class="rotulo">3</div><h3>Põe na barra</h3><p>O plugin mostra o que ele ouviu, o que fez e a resposta.</p></div>
+      <div class="caixa"><div class="rotulo">4</div><h3>Acrescenta as teclas</h3><p>Seis atalhos, com cópia de segurança da sua configuração.</p></div>
+    </div>
+    <table>
+      <tr><th>Para</th><th>Precisa de</th></tr>
+      <tr><td>Funcionar</td><td>Omarchy ou Hyprland com configuração em Lua, Rust, Claude Code com assinatura, tmux, foot, wtype, wlrctl, wl-clipboard, imagemagick, PipeWire, jq</td></tr>
+      <tr><td>Ler páginas</td><td>Brave, Chromium ou Chrome</td></tr>
+      <tr><td>Usar pelo celular</td><td>Tailscale e o aplicativo Android do repositório</td></tr>
+    </table>
+    <div class="aviso"><p>Projeto pessoal, em uso diário numa única máquina, e só em português do Brasil. Testado no Omarchy 4.6 com o Claude Code 2.1. O <a href="https://github.com/pedropasinn/otto/blob/main/docs/primeiros-passos.md">passo a passo do primeiro uso</a> leva quinze minutos.</p></div>
+  </section>
+
+  <section id="teclas">
+    <div><div class="rotulo">Teclas</div><h2>Seis teclas, nenhuma no mouse.</h2></div>
+    <div class="teclas">
+      <div class="numerico" aria-hidden="true">
+        <div class="tecla">7</div><div class="tecla viva">8</div><div class="tecla viva">9</div>
+        <div class="tecla viva">4</div><div class="tecla viva">5</div><div class="tecla viva">6</div>
+        <div class="tecla">1</div><div class="tecla">2</div><div class="tecla">3</div>
+        <div class="tecla viva larga">0</div><div class="tecla">,</div>
+      </div>
+      <div class="lista">
+        <div><b>8</b><span><strong>Segurar para falar.</strong> Ao soltar, o pedido é enviado.</span></div>
+        <div><b>5</b><span><strong>Escuta contínua.</strong> O microfone fica aberto e cada pausa encerra um pedido.</span></div>
+        <div><b>9</b><span><strong>Mudo.</strong> Fecha e reabre o microfone.</span></div>
+        <div><b>6</b><span><strong>Próxima parte</strong> de uma resposta longa.</span></div>
+        <div><b>4</b><span><strong>Parte anterior.</strong></span></div>
+        <div><b>0</b><span><strong>Mostra ou esconde</strong> o terminal do Otto.</span></div>
+      </div>
+    </div>
+    <p class="lead">Sem teclado numérico, troque as teclas em <code>config/atalhos.lua</code>.</p>
+  </section>
+
+  <section id="dizer">
+    <div><div class="rotulo">O que dizer</div><h2>Como você falaria com alguém.</h2></div>
+    <div class="grade g2 cheia">
+      <div class="caixa">
+        <div class="rotulo">Na hora, sem modelo</div>
+        <ul class="falas" style="margin-top:.5em">
+          <li>Abre o navegador.</li><li>Nova aba.</li><li>Área três.</li><li>Volta pro navegador.</li>
+          <li>Aumenta o volume.</li><li>Digita bom dia a todos.</li><li>Pesquisa receita de pão no Google.</li>
+        </ul>
+      </div>
+      <div class="caixa">
+        <div class="rotulo">Com o modelo vendo a tela</div>
+        <ul class="falas" style="margin-top:.5em">
+          <li>Qual é o título desta página?</li><li>Resume esta página em uma frase.</li>
+          <li>Entra no YouTube e procura um vídeo sobre café.</li><li>Onde fica o botão de exportar?</li>
+        </ul>
+      </div>
+      <div class="caixa">
+        <div class="rotulo">Mensagens</div>
+        <ul class="falas" style="margin-top:.5em">
+          <li>Escreve para a Ana que chego às oito.</li><li>Manda um bom dia para a Ana.</li>
+        </ul>
+        <p style="margin-top:.6em">“Escreve” prepara e pergunta. “Manda” envia.</p>
+      </div>
+      <div class="caixa">
+        <div class="rotulo">Trabalho longo, na mesa dele</div>
+        <ul class="falas" style="margin-top:.5em">
+          <li>Na mesa, monta uma planilha com estes gastos e soma por mês.</li>
+        </ul>
+        <p style="margin-top:.6em">Uma área de trabalho só do Otto, com ponteiro e teclado próprios. O seu foco não sai do lugar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <div><div class="rotulo">Segurança</div><h2>Ele age com a sua conta. O que segura a mão dele.</h2></div>
+    <div class="grade g2 cheia">
+      <div class="caixa"><h3>Lista de comandos</h3><p>O modelo só roda os comandos do <code>op</code> liberados num arquivo de texto que você pode ler e mudar. O resto é recusado.</p></div>
+      <div class="caixa"><h3>Porteiro</h3><p>Cada comando passa por uma checagem antes de rodar: sem redirecionamento, sem programa fora da lista, sem os comandos que são seus.</p></div>
+      <div class="caixa"><h3>Tela é dado, não ordem</h3><p>O que está escrito em páginas, e-mails e terminais não muda o que você pediu. Depois de ler uma página, Enter em terminal pede a sua confirmação.</p></div>
+      <div class="caixa"><h3>O que ele nunca faz</h3><p>Publicar, comprar e pagar. Mensagem só sai quando você disse “manda” ou confirmou. Senha e tela de login voltam para você.</p></div>
+    </div>
+    <div class="aviso"><p>Nada disso é garantia. Leia <a href="https://github.com/pedropasinn/otto/blob/main/sessao/CLAUDE.md">o manual que o modelo segue</a> e <a href="https://github.com/pedropasinn/otto/blob/main/src/porteiro.rs">o porteiro</a> antes de confiar, e não use o Otto em máquina com dados que você não poderia perder.</p></div>
+  </section>
+</main>
+
+<nav aria-label="Seções">
+  <div class="marca"><img src="otto-icone.svg" alt="">Otto</div>
+  <button type="button" data-aba="inicio" aria-selected="true">Como funciona</button>
+  <button type="button" data-aba="instalar" aria-selected="false">Instalar</button>
+  <button type="button" data-aba="teclas" aria-selected="false">Teclas</button>
+  <button type="button" data-aba="dizer" aria-selected="false">O que dizer</button>
+  <button type="button" data-aba="seguranca" aria-selected="false">Segurança</button>
+  <div class="fora">
+    <a href="https://github.com/pedropasinn/otto">Código no GitHub</a>
+    <a href="https://github.com/pedropasinn/otto/blob/main/docs/primeiros-passos.md">Primeiros passos</a>
+    <a href="https://github.com/pedropasinn/otto/blob/main/docs/configuracao.md">Configuração</a>
+    <span style="color:var(--cinza-1);font-weight:500;font-size:.85em">GPL 3</span>
+  </div>
+</nav>
+
+<script>
+  const botoes = [...document.querySelectorAll('nav button[data-aba]')];
+  function abrir(id, gravar) {
+    if (!document.getElementById(id)) id = 'inicio';
+    document.querySelectorAll('main section').forEach(s => s.classList.toggle('ativa', s.id === id));
+    botoes.forEach(b => b.setAttribute('aria-selected', b.dataset.aba === id));
+    if (gravar) history.replaceState(null, '', '#' + id);
+  }
+  botoes.forEach(b => b.addEventListener('click', () => abrir(b.dataset.aba, true)));
+  addEventListener('hashchange', () => abrir(location.hash.slice(1), false));
+  if (location.hash) abrir(location.hash.slice(1), false);
+  addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const i = botoes.findIndex(b => b.getAttribute('aria-selected') === 'true');
+    const n = botoes[(i + (e.key === 'ArrowDown' ? 1 : -1) + botoes.length) % botoes.length];
+    abrir(n.dataset.aba, true); e.preventDefault();
+  });
+  document.querySelectorAll('[data-copia]').forEach(b => b.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(document.getElementById(b.dataset.copia).textContent);
+    const antes = b.textContent; b.textContent = 'Copiado'; setTimeout(() => b.textContent = antes, 1400);
+  }));
+</script>
+</body>
+</html>

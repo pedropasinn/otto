@@ -4,6 +4,8 @@
 
 Otto é um agente de voz para o [Omarchy](https://omarchy.org) (Arch Linux com Hyprland). Você segura uma tecla, fala em português e solta; ele abre programas, troca de janela, clica, digita, lê a página e responde numa janelinha da barra. O objetivo é usar o computador sem mouse.
 
+Página do projeto: https://pedropasinn.github.io/otto/
+
 O Otto usa o Claude Code, com a sua própria assinatura, para ouvir e para pensar: o ditado é o do Claude Code, e os pedidos que precisam de raciocínio vão para o modelo. Quem age na tela é o `op`, um programa em Rust deste repositório.
 
 > Projeto pessoal, em uso diário numa única máquina. Só entende português do Brasil. Foi testado no Omarchy 4.6 (Hyprland 0.57, configuração em Lua) com o Claude Code 2.1. Em outro ambiente, espere ajustes.
