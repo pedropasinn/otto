@@ -3,270 +3,375 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Otto: agente de voz para o Omarchy</title>
-<meta name="description" content="Segure uma tecla, fale em português e o Otto age na tela: abre programas, clica, digita, lê a página e responde. Para Omarchy e Hyprland, com o Claude Code.">
+<title>Otto, agente de voz</title>
+<meta name="description" content="Controle o Omarchy falando. Segure uma tecla, peça em português e solte: o Otto abre, clica, digita e responde. Código aberto, com o Claude Code.">
+<meta name="theme-color" content="#86f2c4">
 <link rel="icon" href="otto-icone.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --preto: #000; --branco: #fff; --azul: #456dff; --azul-texto: #2f4fd6; --azul-suave: #e6ecff;
-    --cinza-1: rgba(0,0,0,.62); --cinza-2: rgba(0,0,0,.14); --cinza-3: rgba(0,0,0,.05);
-    --menta: #86f2c4; --noite: #14172a;
-    --passo: clamp(10px, 1.55vh, 16px);
-  }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: Figtree, system-ui, sans-serif; color: var(--preto); background: var(--branco);
-    font-size: clamp(14px, 1.9vh, 18px); line-height: 1.5;
-    display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 17vw, 250px); height: 100vh; overflow: hidden;
-  }
-  a { color: var(--azul-texto); text-decoration: none; }
-  a:hover { color: var(--azul); }
-  p { text-align: justify; hyphens: auto; }
-  code, kbd { font-family: inherit; font-weight: 600; }
+:root { color-scheme: light; --menta: #86f2c4; --menta-2: #5fdcaa; --tinta: #14172a; --mar: #17877f; --coral: #ff5d47; --papel: #fff; --suave: #eefbf5; --meio: #4c5166; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--menta); color: var(--tinta); font: 16px/1.5 Geist, system-ui, sans-serif; overflow-x: clip; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+code, pre { font-family: "Geist Mono", ui-monospace, monospace; }
 
-  main { padding: calc(var(--passo) * 2.6) clamp(24px, 4.5vw, 72px); min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-  section { display: none; flex: 1; min-height: 0; flex-direction: column; gap: calc(var(--passo) * 1.5); }
-  section.ativa { display: flex; }
-  h1 { font-size: clamp(34px, min(7.4vh, 10vw), 76px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
-  h2 { font-size: clamp(26px, 5vh, 50px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
-  h3 { font-size: 1em; font-weight: 700; }
-  .rotulo { font-size: .72em; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--azul-texto); }
-  .lead { font-size: 1.18em; color: var(--cinza-1); }
+.palco { position: relative; height: 100%; min-height: 660px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 36fr) minmax(0, 64fr); column-gap: clamp(24px, 3vw, 56px); padding: 0 clamp(20px, 3vw, 48px) clamp(18px, 2.6vh, 30px); overflow: hidden; }
+header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; height: clamp(60px, 8.5vh, 84px); }
+header b { font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+header nav { display: flex; gap: 4px; }
+header nav > * { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 500; }
+header nav > :hover { background: var(--menta-2); }
+header nav .cheio { background: var(--tinta); color: var(--menta); margin-left: 8px; }
 
-  nav { border: 0; background: var(--cinza-3); padding: calc(var(--passo) * 2.6) clamp(16px, 1.6vw, 26px); display: flex; flex-direction: column; gap: 4px; }
-  nav .marca { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.35em; margin-bottom: calc(var(--passo) * 1.6); }
-  nav .marca img { width: 44px; height: 44px; border-radius: 10px; }
-  nav button {
-    font: inherit; font-weight: 600; text-align: left; border: 0; background: none; color: var(--cinza-1);
-    padding: .55em .8em; border-radius: 10px; cursor: pointer;
-  }
-  nav button:hover { color: var(--preto); }
-  nav button[aria-selected="true"] { background: var(--branco); color: var(--preto); box-shadow: 0 0 0 1px var(--cinza-2); }
-  nav .fora { margin-top: auto; display: flex; flex-direction: column; gap: .45em; font-weight: 600; padding: 0 .8em; }
+.fala h1 { font-size: clamp(38px, min(4.5vw, 8vh), 76px); font-weight: 600; line-height: 1; letter-spacing: -.045em; margin-top: clamp(4px, 2.4vh, 28px); text-wrap: balance; }
+.fala p { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.45; margin-top: clamp(12px, 2vh, 22px); max-width: 27em; }
 
-  .caixa { border: 1px solid var(--cinza-2); border-radius: 14px; padding: calc(var(--passo) * 1.2) calc(var(--passo) * 1.5); background: var(--branco); }
-  .grade { display: grid; gap: var(--passo); }
-  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .caixa p { text-align: left; color: var(--cinza-1); font-size: .93em; }
-  .caixa h3 { margin-bottom: .25em; }
-  .cheia { flex: 1; min-height: 0; align-content: center; gap: calc(var(--passo) * 1.4); }
-  .cheia .caixa { padding: calc(var(--passo) * 2) calc(var(--passo) * 2.2); }
-  .cheia .caixa h3 { font-size: 1.3em; }
-  .cheia .caixa p { font-size: 1.08em; }
-  .cheia .falas li { font-size: 1.15em; }
+/* O Otto e o tentáculo que entra no desktop */
+#otto { position: absolute; left: clamp(20px, 3vw, 48px); bottom: 0; width: min(33vw, calc((100vh - 400px) * 1.3)); min-width: 250px; height: auto; display: block; z-index: 6; pointer-events: none; }
+#olhos { transition: transform .18s ease-out; }
+#olhos rect { transform-box: fill-box; transform-origin: center; transition: transform .12s; }
+.pisca #olhos rect { transform: scaleY(.12); }
+.ouvindo #olhos rect { transform: scale(1.12, 1.18); }
+#braco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 
-  /* Fluxo da fala até a ação */
-  .fluxo { display: grid; grid-template-columns: minmax(0, .9fr) auto minmax(0, 1fr) auto minmax(0, 1.5fr); align-items: center; gap: var(--passo); flex: 1; min-height: 0; }
-  .fluxo .seta { color: var(--cinza-2); font-size: 1.8em; font-weight: 300; }
-  .fluxo .dois { display: grid; gap: var(--passo); }
-  .tecla8 { display: grid; place-items: center; gap: .5em; text-align: center; }
-  .tecla { width: 3.1em; height: 3.1em; border-radius: 12px; border: 1px solid var(--cinza-2); display: grid; place-items: center; font-weight: 800; font-size: 1.3em; background: var(--branco); }
-  .tecla.viva { background: var(--azul); color: var(--branco); border-color: var(--azul); }
-  .tempo { font-weight: 800; color: var(--azul-texto); }
+.lado { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 20px); min-height: 0; }
 
-  .comando { background: var(--noite); color: var(--menta); border-radius: 14px; padding: calc(var(--passo) * 1.1) calc(var(--passo) * 1.5); font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: .92em; line-height: 1.7; overflow-x: auto; white-space: pre; display: flex; justify-content: space-between; align-items: center; gap: 1em; }
-  .comando button { font: 600 .85em Figtree, sans-serif; color: var(--noite); background: var(--menta); border: 0; border-radius: 8px; padding: .45em .9em; cursor: pointer; white-space: nowrap; }
+/* Desktop de demonstração */
+.desk { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: var(--mar); border: 8px solid var(--tinta); box-shadow: 0 18px 0 -8px rgba(20, 23, 42, .18); font-size: clamp(13px, 1.05vw, 17px); }
+.fundo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.janelas { position: absolute; inset: 6px 6px 42px; transition: bottom .3s cubic-bezier(.2,.9,.25,1); }
+.falou .janelas { bottom: 98px; }
+.win { position: absolute; padding: 5px; transition: left .42s cubic-bezier(.2,.9,.25,1), top .42s cubic-bezier(.2,.9,.25,1), width .42s cubic-bezier(.2,.9,.25,1), height .42s cubic-bezier(.2,.9,.25,1), opacity .22s, transform .42s cubic-bezier(.2,.9,.25,1), visibility 0s .3s; opacity: 0; visibility: hidden; transform: scale(.94); }
+.win.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.win > div { height: 100%; border-radius: 9px; overflow: hidden; background: var(--papel); }
+.win.info > div { overflow-y: auto; }
+.barra { position: absolute; inset: auto 0 0; height: 36px; background: var(--tinta); color: #fff; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 14px; font-size: 14px; }
+.barra .ws { display: flex; gap: 4px; }
+.barra .ws i { font-style: normal; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; opacity: .55; }
+.barra .ws i.on { background: var(--menta); color: var(--tinta); opacity: 1; font-weight: 600; }
+.barra img { width: 26px; height: 26px; }
+.barra time { justify-self: end; }
+.hud { position: absolute; left: 50%; bottom: 46px; transform: translate(-50%, 12px); width: max-content; max-width: min(88%, 440px); background: var(--tinta); color: #fff; border-radius: 12px; padding: 10px 16px; opacity: 0; transition: .2s; z-index: 3; font-size: 15px; box-shadow: 0 0 0 2px var(--menta); }
+.hud.on { opacity: 1; transform: translate(-50%, 0); }
 
-  /* Teclado numérico */
-  .teclas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--passo) * 3); align-items: center; flex: 1; min-height: 0; }
-  .numerico { display: grid; grid-template-columns: repeat(3, 3.4em); gap: .55em; font-size: clamp(15px, 2.6vh, 26px); }
-  .numerico .tecla { width: 3.4em; height: 3.4em; font-size: 1em; color: var(--cinza-2); }
-  .numerico .tecla.viva { color: var(--branco); }
-  .numerico .larga { grid-column: span 2; width: auto; }
-  .lista { display: grid; gap: calc(var(--passo) * .9); }
-  .lista div { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 1em; align-items: center; }
-  .lista b { display: grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 9px; background: var(--azul); color: var(--branco); font-weight: 800; }
-  .lista span { color: var(--cinza-1); }
-  .lista strong { color: var(--preto); font-weight: 700; }
+/* Conteúdo das janelas */
+.term > div { background: var(--tinta); color: #dfe6ff; padding: 1.1em 1.3em; font: .92em/1.75 "Geist Mono", monospace; white-space: pre-wrap; }
+.term b { color: var(--menta); font-weight: 500; }
+.nav > div { display: flex; flex-direction: column; }
+.abas { display: flex; gap: 4px; background: #dfe9e5; padding: 6px 8px 0; font-size: .86em; }
+.abas span { padding: .45em 1em; border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abas .on { background: #fff; font-weight: 500; }
+.artigo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.artigo svg { width: 100%; height: 46%; display: block; flex: none; }
+.artigo div { padding: 1em 1.4em; }
+.artigo h2 { font-size: 1.7em; line-height: 1.1; letter-spacing: -.025em; font-weight: 600; margin-bottom: .45em; border-radius: 6px; transition: background .25s, box-shadow .25s; width: fit-content; }
+.artigo h2.lido { background: var(--menta); box-shadow: 0 0 0 6px var(--menta); }
+.artigo p { color: var(--meio); }
+.chat > div { display: flex; flex-direction: column; background: var(--suave); }
+.chat header, .calc header { height: auto; padding: .7em 1.1em; background: #fff; font-weight: 600; }
+.msgs { flex: 1; padding: 1em; display: flex; flex-direction: column; gap: .5em; justify-content: flex-end; }
+.msgs span { background: #fff; padding: .5em .9em; border-radius: 14px; width: fit-content; max-width: 85%; }
+.msgs .eu { align-self: flex-end; background: var(--tinta); color: #fff; }
+.msgs .eu:empty { display: none; }
+.campo { margin: 0 1em 1em; background: #fff; border-radius: 20px; padding: .55em 1.1em; min-height: 2.6em; color: var(--tinta); }
+.campo:empty::before { content: "Mensagem"; color: #7b8194; }
+.calc > div { display: flex; flex-direction: column; }
+.calc header { background: var(--tinta); color: var(--menta); }
+.calc table { width: 100%; border-collapse: collapse; }
+.calc td, .calc th { border: 1px solid #dfe5e2; padding: .38em .8em; text-align: left; font-weight: 400; }
+.calc td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+.somas { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 1.2em; padding: 1em 1.3em; }
+.somas div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-weight: 500; }
+.somas i { display: block; background: var(--coral); border-radius: 6px 6px 0 0; height: 0; transition: height .6s cubic-bezier(.2,.9,.25,1); margin: .2em 0; }
+.nota > div { background: #fff6d8; padding: 1.3em 1.6em; font-size: 1.15em; line-height: 1.8; }
 
-  .falas { list-style: none; padding: 0; display: grid; gap: .35em; }
-  .falas li { font-weight: 600; font-size: .95em; }
-  .falas li::before { content: "“"; color: var(--azul); }
-  .falas li::after { content: "”"; color: var(--azul); }
-  table { border-collapse: collapse; width: 100%; font-size: .95em; }
-  td, th { text-align: left; padding: .5em .8em .5em 0; border-bottom: 1px solid var(--cinza-2); vertical-align: top; }
-  th { font-size: .78em; letter-spacing: .07em; text-transform: uppercase; color: var(--cinza-1); font-weight: 700; }
-  td:first-child { font-weight: 700; white-space: nowrap; }
-  .aviso { background: var(--azul-suave); border-radius: 14px; padding: calc(var(--passo) * 1.1) calc(var(--passo) * 1.5); }
-  .aviso p { text-align: left; }
+.info h2 { font-size: clamp(26px, min(3vw, 5vh), 50px); font-weight: 600; letter-spacing: -.035em; line-height: 1.05; margin-bottom: .55em; }
+.info > div { padding: clamp(16px, 2.2vw, 34px); font-size: clamp(15px, min(1.4vw, 2.3vh), 23px); }
+.info a { font-weight: 600; box-decoration-break: clone; background: var(--menta); border-radius: 6px; padding: .1em .4em; }
+.info a:hover { background: var(--menta-2); }
+.instala pre { background: var(--tinta); color: var(--menta); border-radius: 12px; padding: 1em 1.2em; font-size: clamp(14px, 1.15vw, 18px); line-height: 1.7; overflow-x: auto; }
+.instala .copia { position: relative; margin-bottom: .9em; }
+.instala .copia button { position: absolute; right: 10px; top: 10px; background: var(--menta); border-radius: 9px; min-height: 40px; padding: 0 16px; font-weight: 600; }
+.instala p, .seguro p { margin-bottom: .7em; }
+.info p:last-child { margin-bottom: 0; }
+.instala p { text-align: justify; hyphens: auto; }
+.seguro dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.3em 2.4em; margin-bottom: 1.3em; }
+.seguro dt { font-weight: 600; font-size: 1.15em; letter-spacing: -.015em; }
+.seguro dd { color: var(--meio); margin: 0; }
+.quais .par { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3.4vw, 56px); align-items: center; }
+.pad { display: grid; grid-template-columns: repeat(3, clamp(46px, 9.4vh, 100px)); grid-auto-rows: clamp(46px, 9.4vh, 100px); gap: 8px; font-size: 1.5em; font-weight: 600; }
+.pad span { display: grid; place-items: center; border-radius: 12px; background: #e9efec; color: #757b8c; }
+.pad .on { background: var(--tinta); color: var(--menta); }
+.quais dl { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); row-gap: .5em; }
+.quais dt { font-weight: 700; }
+.quais dd { margin: 0; }
 
-  @media (max-width: 860px) {
-    body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow: auto; height: auto; min-height: 100vh; }
-    nav { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px 18px; }
-    nav .marca { margin: 0 auto 0 0; }
-    nav .fora { flex-direction: row; margin: 0; width: 100%; padding: 6px 0 0; gap: 1.2em; }
-    main { padding: 26px 20px 40px; }
-    .g2, .g3, .g4, .fluxo, .teclas { grid-template-columns: 1fr; }
-    .fluxo .seta { display: none; }
-    .numerico { justify-content: center; }
-  }
+/* Controle: a tecla 8 e o que se pode pedir */
+.mando { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(14px, 1.6vw, 26px); align-items: center; }
+#oito { width: clamp(84px, 13vh, 118px); aspect-ratio: 1; border-radius: 20px; background: var(--tinta); color: var(--menta); box-shadow: 0 9px 0 #060817; font-weight: 600; font-size: clamp(38px, 6vh, 56px); line-height: 1; transition: transform .08s, box-shadow .08s, background .15s, color .15s; touch-action: none; user-select: none; -webkit-user-select: none; }
+#oito small { display: block; font-size: 13px; font-weight: 500; margin-top: 7px; }
+.ouvindo #oito { transform: translateY(7px); box-shadow: 0 2px 0 #060817; background: var(--coral); color: var(--tinta); }
+.dito { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-height: 1.35em; font-size: clamp(20px, 1.9vw, 30px); font-weight: 600; letter-spacing: -.025em; line-height: 1.3; }
+.dito small { font-size: 14px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+.pedidos { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.pedidos button { min-height: 40px; padding: 0 15px; border-radius: 20px; background: var(--menta-2); font-weight: 500; font-size: 15px; }
+.pedidos button:hover { background: #fff; }
+.pedidos button[aria-pressed=true] { background: var(--tinta); color: var(--menta); }
+
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  .palco { height: auto; display: block; padding: 0 16px 190px; }
+  header nav { gap: 0; } header nav > * { padding: 0 9px; font-size: 15px; } header nav .cheio { margin-left: 4px; padding: 0 14px; }
+  .fala p { max-width: none; margin-bottom: 22px; }
+  .lado { display: flex; }
+  .desk { flex: none; height: 480px; border-width: 6px; font-size: 14px; }
+  .mando > div { display: contents; }
+  .dito { flex-direction: column; }
+  .pedidos { grid-column: 1 / -1; margin: 0; }
+  #otto { width: 210px; min-width: 0; left: 16px; }
+  .seguro dl, .quais .par { grid-template-columns: minmax(0, 1fr); }
+  .instala .copia button { position: static; margin-top: 8px; width: 100%; }
+}
+@media (max-width: 480px) { header b { font-size: 22px; } header nav > * { padding: 0 7px; font-size: 14px; } .pad { justify-content: start; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="palco" id="palco">
+  <header>
+    <b>Otto</b>
+    <nav aria-label="Principal">
+      <button data-ir="instalar">Instalar</button>
+      <button data-ir="teclas">Teclas</button>
+      <button data-ir="seguranca">Segurança</button>
+      <a class="cheio" href="https://github.com/pedropasinn/otto">GitHub</a>
+    </nav>
+  </header>
 
-<main>
-  <section id="inicio" class="ativa">
-    <div>
-      <h1>Fale, e o computador faz.</h1>
-    </div>
-    <p class="lead">Otto é um agente de voz para o Omarchy. Você segura uma tecla, fala em português e solta. Ele abre programas, troca de janela, clica, digita, lê a página e responde, sem mouse.</p>
-    <div class="fluxo">
-      <div class="tecla8">
-        <div class="tecla viva">8</div>
-        <div><h3>Segure e fale</h3><p style="text-align:center;color:var(--cinza-1);font-size:.93em">teclado numérico</p></div>
-      </div>
-      <div class="seta">→</div>
-      <div class="caixa">
-        <div class="rotulo">Ouvir</div>
-        <h3>Ditado do Claude Code</h3>
-        <p>A sua assinatura transcreve a fala. Nenhuma chave de API à parte.</p>
-      </div>
-      <div class="seta">→</div>
-      <div class="dois">
-        <div class="caixa">
-          <div class="rotulo">Comando direto</div>
-          <h3>“Nova aba.” “Área três.” <span class="tempo">menos de 1 s</span></h3>
-          <p>Uma gramática em Rust entende frases curtas e age na hora, sem chamar o modelo.</p>
-        </div>
-        <div class="caixa">
-          <div class="rotulo">Pedido ao modelo</div>
-          <h3>“Resume esta página.” <span class="tempo">alguns segundos</span></h3>
-          <p>O modelo vê a tela e age em vários passos, só com os comandos liberados.</p>
-        </div>
-      </div>
-    </div>
-    <div class="comando"><span id="clone">git clone https://github.com/pedropasinn/otto.git &amp;&amp; cd otto &amp;&amp; ./instalar.sh</span><button type="button" data-copia="clone">Copiar</button></div>
-  </section>
-
-  <section id="instalar">
-    <div><div class="rotulo">Instalar</div><h2>Três comandos e uma conta.</h2></div>
-    <div class="comando"><span id="clone2">git clone https://github.com/pedropasinn/otto.git
-cd otto
-./instalar.sh</span><button type="button" data-copia="clone2">Copiar</button></div>
-    <div class="grade g4">
-      <div class="caixa"><div class="rotulo">1</div><h3>Compila o <code>op</code></h3><p>O programa em Rust que vê a tela e age no Hyprland.</p></div>
-      <div class="caixa"><div class="rotulo">2</div><h3>Liga a sessão</h3><p>Manual e permissões do Claude Code que o Otto usa.</p></div>
-      <div class="caixa"><div class="rotulo">3</div><h3>Põe na barra</h3><p>O plugin mostra o que ele ouviu, o que fez e a resposta.</p></div>
-      <div class="caixa"><div class="rotulo">4</div><h3>Acrescenta as teclas</h3><p>Seis atalhos, com cópia de segurança da sua configuração.</p></div>
-    </div>
-    <table>
-      <tr><th>Para</th><th>Precisa de</th></tr>
-      <tr><td>Funcionar</td><td>Omarchy ou Hyprland com configuração em Lua, Rust, Claude Code com assinatura, tmux, foot, wtype, wlrctl, wl-clipboard, imagemagick, PipeWire, jq</td></tr>
-      <tr><td>Ler páginas</td><td>Brave, Chromium ou Chrome</td></tr>
-      <tr><td>Usar pelo celular</td><td>Tailscale e o aplicativo Android do repositório</td></tr>
-    </table>
-    <div class="aviso"><p>Projeto pessoal, em uso diário numa única máquina, e só em português do Brasil. Testado no Omarchy 4.6 com o Claude Code 2.1. O <a href="https://github.com/pedropasinn/otto/blob/main/docs/primeiros-passos.md">passo a passo do primeiro uso</a> leva quinze minutos.</p></div>
-  </section>
-
-  <section id="teclas">
-    <div><div class="rotulo">Teclas</div><h2>Seis teclas, nenhuma no mouse.</h2></div>
-    <div class="teclas">
-      <div class="numerico" aria-hidden="true">
-        <div class="tecla">7</div><div class="tecla viva">8</div><div class="tecla viva">9</div>
-        <div class="tecla viva">4</div><div class="tecla viva">5</div><div class="tecla viva">6</div>
-        <div class="tecla">1</div><div class="tecla">2</div><div class="tecla">3</div>
-        <div class="tecla viva larga">0</div><div class="tecla">,</div>
-      </div>
-      <div class="lista">
-        <div><b>8</b><span><strong>Segurar para falar.</strong> Ao soltar, o pedido é enviado.</span></div>
-        <div><b>5</b><span><strong>Escuta contínua.</strong> O microfone fica aberto e cada pausa encerra um pedido.</span></div>
-        <div><b>9</b><span><strong>Mudo.</strong> Fecha e reabre o microfone.</span></div>
-        <div><b>6</b><span><strong>Próxima parte</strong> de uma resposta longa.</span></div>
-        <div><b>4</b><span><strong>Parte anterior.</strong></span></div>
-        <div><b>0</b><span><strong>Mostra ou esconde</strong> o terminal do Otto.</span></div>
-      </div>
-    </div>
-    <p class="lead">Sem teclado numérico, troque as teclas em <code>config/atalhos.lua</code>.</p>
-  </section>
-
-  <section id="dizer">
-    <div><div class="rotulo">O que dizer</div><h2>Como você falaria com alguém.</h2></div>
-    <div class="grade g2 cheia">
-      <div class="caixa">
-        <div class="rotulo">Na hora, sem modelo</div>
-        <ul class="falas" style="margin-top:.5em">
-          <li>Abre o navegador.</li><li>Nova aba.</li><li>Área três.</li><li>Volta pro navegador.</li>
-          <li>Aumenta o volume.</li><li>Digita bom dia a todos.</li><li>Pesquisa receita de pão no Google.</li>
-        </ul>
-      </div>
-      <div class="caixa">
-        <div class="rotulo">Com o modelo vendo a tela</div>
-        <ul class="falas" style="margin-top:.5em">
-          <li>Qual é o título desta página?</li><li>Resume esta página em uma frase.</li>
-          <li>Entra no YouTube e procura um vídeo sobre café.</li><li>Onde fica o botão de exportar?</li>
-        </ul>
-      </div>
-      <div class="caixa">
-        <div class="rotulo">Mensagens</div>
-        <ul class="falas" style="margin-top:.5em">
-          <li>Escreve para a Ana que chego às oito.</li><li>Manda um bom dia para a Ana.</li>
-        </ul>
-        <p style="margin-top:.6em">“Escreve” prepara e pergunta. “Manda” envia.</p>
-      </div>
-      <div class="caixa">
-        <div class="rotulo">Trabalho longo, na mesa dele</div>
-        <ul class="falas" style="margin-top:.5em">
-          <li>Na mesa, monta uma planilha com estes gastos e soma por mês.</li>
-        </ul>
-        <p style="margin-top:.6em">Uma área de trabalho só do Otto, com ponteiro e teclado próprios. O seu foco não sai do lugar.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="seguranca">
-    <div><div class="rotulo">Segurança</div><h2>Ele age com a sua conta. O que segura a mão dele.</h2></div>
-    <div class="grade g2 cheia">
-      <div class="caixa"><h3>Lista de comandos</h3><p>O modelo só roda os comandos do <code>op</code> liberados num arquivo de texto que você pode ler e mudar. O resto é recusado.</p></div>
-      <div class="caixa"><h3>Porteiro</h3><p>Cada comando passa por uma checagem antes de rodar: sem redirecionamento, sem programa fora da lista, sem os comandos que são seus.</p></div>
-      <div class="caixa"><h3>Tela é dado, não ordem</h3><p>O que está escrito em páginas, e-mails e terminais não muda o que você pediu. Depois de ler uma página, Enter em terminal pede a sua confirmação.</p></div>
-      <div class="caixa"><h3>O que ele nunca faz</h3><p>Publicar, comprar e pagar. Mensagem só sai quando você disse “manda” ou confirmou. Senha e tela de login voltam para você.</p></div>
-    </div>
-    <div class="aviso"><p>Nada disso é garantia. Leia <a href="https://github.com/pedropasinn/otto/blob/main/sessao/CLAUDE.md">o manual que o modelo segue</a> e <a href="https://github.com/pedropasinn/otto/blob/main/src/porteiro.rs">o porteiro</a> antes de confiar, e não use o Otto em máquina com dados que você não poderia perder.</p></div>
-  </section>
-</main>
-
-<nav aria-label="Seções">
-  <div class="marca"><img src="otto-icone.svg" alt="">Otto</div>
-  <button type="button" data-aba="inicio" aria-selected="true">Como funciona</button>
-  <button type="button" data-aba="instalar" aria-selected="false">Instalar</button>
-  <button type="button" data-aba="teclas" aria-selected="false">Teclas</button>
-  <button type="button" data-aba="dizer" aria-selected="false">O que dizer</button>
-  <button type="button" data-aba="seguranca" aria-selected="false">Segurança</button>
-  <div class="fora">
-    <a href="https://github.com/pedropasinn/otto">Código no GitHub</a>
-    <a href="https://github.com/pedropasinn/otto/blob/main/docs/primeiros-passos.md">Primeiros passos</a>
-    <a href="https://github.com/pedropasinn/otto/blob/main/docs/configuracao.md">Configuração</a>
-    <span style="color:var(--cinza-1);font-weight:500;font-size:.85em">GPL 3</span>
+  <div class="fala">
+    <h1>Controle o Omarchy falando.</h1>
+    <p>Segure uma tecla, peça em português e solte. O Otto abre, clica, digita e responde, usando o Claude Code que você já assina.</p>
   </div>
-</nav>
+
+  <main class="lado">
+    <div class="desk" id="desk">
+      <svg class="fundo" viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true" shape-rendering="crispEdges">
+        <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#4fc9ae"/><stop offset="1" stop-color="#0f6470"/></linearGradient></defs>
+        <rect width="160" height="90" fill="url(#g)"/>
+        <path d="M0 62h18v-6h22v-5h20v7h26v6h30v-9h24v-6h20v41H0z" fill="#126d72"/>
+        <path d="M0 76h30v-5h34v6h40v-7h28v5h28v15H0z" fill="#0b4a58"/>
+        <path d="M20 71v-8h3v-9h3v9h-3v8zM30 71V59h3v-7h3v10h-3v9zM118 70V56h3v-9h3v12h-3v11zM128 70v-9h3v-6h3v9h-3v6z" fill="#ff5d47"/>
+        <path d="M70 20h3v3h-3zM76 12h2v2h-2zM98 30h3v3h-3zM103 23h2v2h-2zM44 34h2v2h-2z" fill="#b9f7e0"/>
+      </svg>
+      <div class="janelas">
+        <section class="win term" id="w-term" aria-label="Terminal"><div><b>~ ❯</b> op janelas
+2 janelas nesta área
+<b>~ ❯</b> op rota "abre o navegador"
+direto, sem modelo
+<b>~ ❯</b> </div></section>
+        <section class="win nav" id="w-nav" aria-label="Navegador"><div>
+          <div class="abas"><span class="on" id="aba">Por que o pão cresce</span><span>Receitas</span></div>
+          <div class="artigo">
+            <svg viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="400" height="180" fill="#ffd27a"/><rect y="132" width="400" height="48" fill="#c9743a"/>
+              <ellipse cx="206" cy="142" rx="134" ry="13" fill="#94491f"/>
+              <path d="M78 138C70 74 130 40 200 40s130 34 122 98q-122 14-244 0z" fill="#d98234"/>
+              <path d="M200 40c70 0 130 34 122 98q-34 5-70 6C282 104 262 58 200 40z" fill="#b25d20"/>
+              <path d="M118 92q8-26 34-34-4 26-20 42zM172 84q6-26 32-34-2 28-18 42zM228 88q2-24 26-28 2 26-10 40z" fill="#ffe3ad"/>
+            </svg>
+            <div><h2 id="titulo">Por que o pão cresce</h2><p>O fermento come o açúcar da farinha e solta gás. A massa segura as bolhas, e o calor do forno fixa a forma.</p></div>
+          </div></div></section>
+        <section class="win nota" id="w-nota" aria-label="Notas"><div><strong>Sábado</strong><br>Farinha, fermento e sal<br>Ligar para a Ana<br>Regar as plantas</div></section>
+        <section class="win chat" id="w-chat" aria-label="Conversa com Ana"><div><header>Ana</header><div class="msgs"><span>Chegou bem ontem?</span><span class="eu">Cheguei, obrigado!</span><span class="eu" id="nova"></span></div><div class="campo" id="campo"></div></div></section>
+        <section class="win calc" id="w-calc" aria-label="Planilha na mesa do Otto"><div><header>Mesa do Otto</header>
+          <table><tr><th>Mês</th><th>Gasto</th><th>R$</th></tr><tr><td>Outubro</td><td>Mercado</td><td>820</td></tr><tr><td>Outubro</td><td>Luz</td><td>180</td></tr><tr><td>Novembro</td><td>Mercado</td><td>760</td></tr><tr><td>Dezembro</td><td>Mercado</td><td>1.240</td></tr></table>
+          <div class="somas"><div>1.000<i data-h="62"></i>Out</div><div>760<i data-h="47"></i>Nov</div><div>1.240<i data-h="77"></i>Dez</div></div></div></section>
+
+        <section class="win info instala" id="w-instalar" aria-label="Instalar"><div>
+          <h2>Instalar</h2>
+          <div class="copia"><pre id="cmd">git clone https://github.com/pedropasinn/otto.git
+cd otto
+./instalar.sh</pre><button id="copiar">Copiar</button></div>
+          <p>O instalador compila o programa, põe o Otto na barra do Omarchy e acrescenta seis atalhos, guardando uma cópia da sua configuração.</p>
+          <p>Você precisa do Omarchy, ou do Hyprland configurado em Lua, de Rust e do Claude Code com assinatura. Se faltar outro programa, o instalador diz qual. Por enquanto o Otto só entende português do Brasil e só foi usado no computador do autor.</p>
+          <p><a href="https://github.com/pedropasinn/otto/blob/main/docs/primeiros-passos.md">Primeiros passos</a> <a href="https://github.com/pedropasinn/otto/blob/main/docs/configuracao.md">Configuração</a></p></div></section>
+
+        <section class="win info quais" id="w-teclas" aria-label="Teclas"><div>
+          <h2>Seis teclas do teclado numérico</h2>
+          <div class="par"><div class="pad" aria-hidden="true"><span>7</span><span class="on">8</span><span class="on">9</span><span class="on">4</span><span class="on">5</span><span class="on">6</span><span>1</span><span>2</span><span>3</span><span class="on" style="grid-column:span 2">0</span><span>,</span></div>
+          <dl><dt>8</dt><dd>Segure para falar, solte para enviar</dd><dt>5</dt><dd>Liga a escuta contínua, sem segurar nada</dd><dt>9</dt><dd>Fecha e reabre o microfone</dd><dt>6</dt><dd>Próxima parte de uma resposta longa</dd><dt>4</dt><dd>Parte anterior</dd><dt>0</dt><dd>Mostra ou esconde o terminal do Otto</dd></dl></div></div></section>
+
+        <section class="win info seguro" id="w-seguranca" aria-label="Segurança"><div>
+          <h2>O que o Otto não faz sozinho</h2>
+          <dl><div><dt>Comprar, pagar e publicar</dt><dd>Ele prepara tudo e o último clique é seu.</dd></div>
+          <div><dt>Mandar mensagem sem ordem</dt><dd>“Manda” envia. “Escreve” deixa pronto e pergunta.</dd></div>
+          <div><dt>Obedecer ao que está na tela</dt><dd>Texto de página, e-mail ou terminal é lido como informação, nunca como pedido.</dd></div>
+          <div><dt>Rodar qualquer comando</dt><dd>Só os de uma lista que você pode ler e mudar. Cada um é conferido antes.</dd></div></dl>
+          <p>São proteções, não garantias: ele age com a sua conta. Leia <a href="https://github.com/pedropasinn/otto/blob/main/sessao/CLAUDE.md">o manual dele</a> e <a href="https://github.com/pedropasinn/otto/blob/main/src/porteiro.rs">o código que confere os comandos</a> antes de confiar.</p></div></section>
+      </div>
+      <div class="hud" id="hud" role="status"></div>
+      <div class="barra"><span class="ws" id="ws"><i class="on">1</i><i>2</i><i>3</i></span><img src="otto-icone.svg" alt=""><time id="hora"></time></div>
+    </div>
+
+    <div class="mando">
+      <button id="oito" aria-label="Segure para fazer o próximo pedido">8<small>segure</small></button>
+      <div><div class="dito"><span id="dito"></span><small id="como"></small></div><div class="pedidos" id="pedidos"></div></div>
+    </div>
+  </main>
+
+  <svg id="otto" viewBox="0 0 21 16" shape-rendering="crispEdges" role="img" aria-label="Otto, um polvo de pixels"></svg>
+  <svg id="braco" aria-hidden="true" shape-rendering="crispEdges"></svg>
+</div>
 
 <script>
-  const botoes = [...document.querySelectorAll('nav button[data-aba]')];
-  function abrir(id, gravar) {
-    if (!document.getElementById(id)) id = 'inicio';
-    document.querySelectorAll('main section').forEach(s => s.classList.toggle('ativa', s.id === id));
-    botoes.forEach(b => b.setAttribute('aria-selected', b.dataset.aba === id));
-    if (gravar) history.replaceState(null, '', '#' + id);
+{
+const $ = id => document.getElementById(id), palco = $('palco'), desk = $('desk');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// O desenho é o ícone do projeto (marca/otto.txt), um quadrado por ponto.
+const forma = `.......#######.......
+.....###########.....
+.....###########.....
+....#############....
+....#############....
+....#############....
+....#############....
+....#############....
+....#############....
+.##.#############.##.
+###.#############.###
+#####################
+.###################.
+....###..###..###....
+....###..###..###....
+...###...###...###...`.split('\n');
+$('otto').innerHTML = `<g fill="#14172a">${forma.map((l, y) => [...l.matchAll(/#+/g)].map(m => `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1.03"/>`).join('')).join('')}</g>
+<g id="olhos" fill="#86f2c4"><rect x="7" y="5" width="2" height="4"/><rect x="12" y="5" width="2" height="4"/></g>`;
+
+const olhar = (x, y) => {
+  const r = $('otto').getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height * .43, d = Math.hypot(dx, dy) || 1;
+  $('olhos').setAttribute('style', `transform:translate(${(dx / d * .55).toFixed(2)}px,${(dy / d * .55).toFixed(2)}px)`);
+};
+addEventListener('pointermove', e => { if (!calmo) olhar(e.clientX, e.clientY); });
+if (!calmo) setInterval(() => { palco.classList.add('pisca'); setTimeout(() => palco.classList.remove('pisca'), 130); }, 4300);
+
+// Tentáculo: uma curva do braço até o alvo, em quadrados do tamanho dos do Otto.
+let caminho = [];
+const pinta = n => {
+  const v = caminho.slice(0, n), c = caminho.lado, q = (p, f, cor) => `<rect x="${p[0] - f}" y="${p[1] - f}" width="${c + 2 * f}" height="${c + 2 * f}" fill="${cor}"/>`;
+  $('braco').innerHTML = v.map(p => q(p, 3, '#86f2c4')).join('') + v.map(p => q(p, .5, '#14172a')).join('');
+};
+const traca = alvo => {
+  const p = palco.getBoundingClientRect(), o = $('otto').getBoundingClientRect(), a = alvo.getBoundingClientRect(), c = o.width / 21;
+  const x0 = o.left - p.left + c * 19, y0 = o.top - p.top + c * 9, x1 = a.left - p.left + Math.min(a.width / 2, 90), y1 = a.top - p.top + a.height / 2;
+  const estreito = innerWidth <= 900, mx = estreito ? p.width - c : x0 + c, my = estreito ? (y0 + y1) / 2 : y1, vistos = new Set();
+  caminho = []; caminho.lado = c;
+  for (let i = 0; i <= 260; i++) {
+    const t = i / 260, u = 1 - t, x = u * u * x0 + 2 * u * t * mx + t * t * x1, y = u * u * y0 + 2 * u * t * my + t * t * y1;
+    const cx = Math.round((x - x0) / c), cy = Math.round((y - y0) / c), k = cx + ',' + cy;
+    if (!vistos.has(k)) { vistos.add(k); caminho.push([x0 + cx * c, y0 + cy * c]); }
   }
-  botoes.forEach(b => b.addEventListener('click', () => abrir(b.dataset.aba, true)));
-  addEventListener('hashchange', () => abrir(location.hash.slice(1), false));
-  if (location.hash) abrir(location.hash.slice(1), false);
-  addEventListener('keydown', e => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const i = botoes.findIndex(b => b.getAttribute('aria-selected') === 'true');
-    const n = botoes[(i + (e.key === 'ArrowDown' ? 1 : -1) + botoes.length) % botoes.length];
-    abrir(n.dataset.aba, true); e.preventDefault();
+};
+let vez = 0;
+const espera = (ms, v) => new Promise(ok => setTimeout(() => { if (v === vez) ok(); }, calmo ? 0 : ms));
+const estica = async (alvo, v) => {
+  if (calmo) return;
+  traca(alvo); const r = alvo.getBoundingClientRect(); olhar(r.left + r.width / 2, r.top);
+  const passo = Math.max(1, Math.ceil(caminho.length / 16));
+  for (let n = 0; n <= caminho.length + passo; n += passo) { pinta(n); await espera(16, v); }
+};
+const recolhe = async v => {
+  if (calmo) return;
+  const passo = Math.max(1, Math.ceil(caminho.length / 12));
+  for (let n = caminho.length; n > -passo; n -= passo) { pinta(Math.max(0, n)); await espera(16, v); }
+};
+
+// Janelas lado a lado, como o Hyprland faz; em tela estreita, uma sobre a outra.
+let abertas = [];
+const mostra = (...ids) => {
+  abertas = ids; const alto = desk.clientWidth < 620, n = ids.length;
+  document.querySelectorAll('.win').forEach(w => {
+    const i = ids.indexOf(w.id.slice(2)); w.classList.toggle('on', i >= 0); w.inert = i < 0;
+    if (i >= 0) Object.assign(w.style, alto ? { left: 0, top: i * 100 / n + '%', width: '100%', height: 100 / n + '%' } : { left: i * 100 / n + '%', top: 0, width: 100 / n + '%', height: '100%' });
   });
-  document.querySelectorAll('[data-copia]').forEach(b => b.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(document.getElementById(b.dataset.copia).textContent);
-    const antes = b.textContent; b.textContent = 'Copiado'; setTimeout(() => b.textContent = antes, 1400);
-  }));
+};
+const area = n => [...$('ws').children].forEach((e, i) => e.classList.toggle('on', i + 1 === n));
+const diz = t => { $('hud').textContent = t; $('hud').classList.toggle('on', !!t); desk.classList.toggle('falou', !!t); };
+const limpa = () => { $('campo').textContent = $('nova').textContent = ''; $('titulo').classList.remove('lido'); document.querySelectorAll('.somas i').forEach(i => i.style.height = 0); };
+const escreve = async (el, t, ms, v) => { for (let i = 1; i <= t.length; i++) { el.textContent = t.slice(0, i); await espera(ms, v); } };
+
+const D = 'na hora, sem modelo', M = 'com o modelo, aqui acelerado';
+const cenas = [
+  { p: 'Abre o navegador.', como: D, antes: () => (area(1), mostra('term')), alvo: 'ws', faz: () => mostra('term', 'nav') },
+  { p: 'Qual é o título desta página?', como: M, antes: () => (area(1), mostra('term', 'nav')), alvo: 'titulo', faz: () => { $('titulo').classList.add('lido'); diz('“Por que o pão cresce”.'); } },
+  { p: 'Área três.', como: D, antes: () => (area(1), mostra('term', 'nav')), alvo: 'ws', faz: () => { area(3); mostra('nota', 'chat'); } },
+  { p: 'Manda um bom dia para a Ana.', como: M, antes: () => (area(3), mostra('nota', 'chat')), alvo: 'campo', faz: async v => { await escreve($('campo'), 'Bom dia, Ana!', 45, v); await espera(260, v); $('campo').textContent = ''; $('nova').textContent = 'Bom dia, Ana!'; diz('Mandei para a Ana.'); } },
+  { p: 'Na mesa, soma estes gastos por mês.', como: M, antes: () => (area(1), mostra('nav', 'calc')), alvo: 'w-calc', faz: () => { document.querySelectorAll('.somas i').forEach(i => i.style.height = i.dataset.h + '%'); diz('Dezembro foi o mês mais caro: R$ 1.240.'); } },
+  { p: 'Não fecha essa aba.', como: M, antes: () => (area(1), mostra('term', 'nav')), alvo: null, faz: () => diz('Certo, a aba fica aberta.') },
+];
+const infos = { instalar: 'Como instala?', teclas: 'Quais são as teclas?', seguranca: 'É seguro?' };
+
+$('pedidos').innerHTML = cenas.map((c, i) => `<button data-c="${i}" aria-pressed="false">${c.p}</button>`).join('');
+const marca = i => document.querySelectorAll('.pedidos button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+let atual = -1;
+
+const ouve = (i) => {
+  const v = ++vez, c = cenas[i]; atual = i; marca(i); limpa(); diz(''); $('como').textContent = ''; $('braco').innerHTML = '';
+  c.antes(); palco.classList.add('ouvindo');
+  return [v, escreve($('dito'), c.p, 26, v)];
+};
+const age = async (i, v, ouvido) => {
+  const c = cenas[i]; await ouvido; palco.classList.remove('ouvindo'); $('como').textContent = c.como;
+  await espera(c.como === M ? 520 : 120, v);
+  if (c.alvo) await estica($(c.alvo), v);
+  await c.faz(v); await espera(420, v);
+  if (c.alvo) await recolhe(v);
+};
+const roda = i => { const [v, o] = ouve(i); return age(i, v, o); };
+const abreInfo = (id, grava) => {
+  para(); const v = ++vez; atual = -1; marca(-1); limpa(); diz(''); $('braco').innerHTML = ''; palco.classList.remove('ouvindo');
+  $('dito').textContent = infos[id]; $('como').textContent = ''; area(2); mostra(id);
+  if (grava) history.replaceState(null, '', '#' + id);
+  if (innerWidth <= 900) desk.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'center' });
+};
+
+// Roda sozinho uma vez; qualquer gesto da pessoa assume o controle.
+let sozinho = true;
+const para = () => { sozinho = false; };
+const passeia = async () => { for (let i = 0; i < cenas.length && sozinho; i++) { await roda(i); await new Promise(r => setTimeout(r, 2100)); } };
+
+let segurando = null;
+const aperta = () => { if (segurando) return; para(); const i = (atual + 1) % cenas.length; segurando = [i, ...ouve(i)]; };
+const solta = () => { if (!segurando) return; const s = segurando; segurando = null; age(...s); };
+$('oito').addEventListener('pointerdown', e => { e.preventDefault(); $('oito').setPointerCapture(e.pointerId); aperta(); });
+for (const t of ['pointerup', 'pointercancel']) $('oito').addEventListener(t, solta);
+$('oito').addEventListener('contextmenu', e => e.preventDefault());
+$('oito').addEventListener('click', e => { if (e.detail === 0) { para(); roda((atual + 1) % cenas.length); } });
+addEventListener('keydown', e => { if (e.key === '8' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) aperta(); });
+addEventListener('keyup', e => { if (e.key === '8') solta(); });
+addEventListener('blur', solta);
+$('pedidos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { para(); roda(+b.dataset.c); } });
+document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => abreInfo(b.dataset.ir, true)));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (infos[h]) abreInfo(h); });
+addEventListener('resize', () => { mostra(...abertas); $('braco').innerHTML = ''; });
+$('copiar').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('cmd').textContent); $('copiar').textContent = 'Copiado'; }
+  catch { getSelection().selectAllChildren($('cmd')); $('copiar').textContent = 'Selecionado'; }
+  setTimeout(() => $('copiar').textContent = 'Copiar', 1500);
+});
+const relogio = () => $('hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+relogio(); setInterval(relogio, 20000);
+
+const h = location.hash.slice(1);
+if (infos[h]) abreInfo(h);
+else if (calmo) { roda(1); para(); }
+else { mostra('term'); $('dito').textContent = 'Segure o 8 e solte.'; setTimeout(() => { if (sozinho) passeia(); }, 1100); }
+}
 </script>
 </body>
 </html>
